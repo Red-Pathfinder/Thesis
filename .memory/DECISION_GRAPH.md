@@ -6,8 +6,11 @@ This document tracks all architectural choices, rejected alternatives, and ratio
 graph TD
     DEC001["DEC-001: Establish Supervised U-Net Baseline on BCSS"] --> DEC002["DEC-002: Cloud-First Colab Strategy with GitHub Sync"]
     DEC001 --> DEC003["DEC-003: Patient-Stratified Data Lineage Contract"]
+    DEC001 --> DEC004["DEC-004: Socratic Guided Learning & 4-Phase Curriculum"]
     DEC001 -.-> REJ001["REJECTED: Jumping directly to WSSS/SSHR without fully supervised baseline"]
     DEC002 -.-> REJ002["REJECTED: Purely local GPU training (memory & compute bottleneck)"]
+    DEC004 -.-> REJ003["REJECTED: End-to-end AI code generation (zero student mastery)"]
+    DEC004 -.-> REJ004["REJECTED: Monolithic single-chat context overload"]
 ```
 
 ---
@@ -52,3 +55,27 @@ graph TD
 * **Context:** In digital pathology, patches from the same patient or Whole Slide Image (WSI) share correlated tissue features and staining artifacts.
 * **Decision:** Enforce strict patient-level splitting: all patches from a given patient ID must exist exclusively in either train, validation, or test set.
 * **Invariants:** Zero patch leakage across splits. Splitting must be pre-computed and recorded as an immutable manifest (`patch_manifest.csv`).
+
+---
+
+### [DEC-004] Pedagogical Implementation Strategy: Socratic Guided Learning & Multi-Chat Memory
+* **Date:** 2026-11-09
+* **Status:** Accepted (Supersedes: None | Depends On: DEC-001)
+* **Context:** Pragyan decided to fundamentally transform his learning methodology for the Master's thesis and future European PhD applications. In past work, delegating full code implementation to AI prevented the development of tactile coding fluency, debugging intuition, and deep PyTorch comprehension. Furthermore, keeping all conversations (literature, coding, debugging, decisions) in a single chat exhausts the context window.
+* **Decision:**
+  - **Strict Guided Learning Protocol:** The assistant acts as an adversarial research tutor and mentor, not an autonomous code generator. It must provide mathematical intuition, docstrings, and tensor shape contracts `(B, C, H, W)`, while Pragyan writes the actual logic.
+  - **4-Phase Implementation Curriculum:**
+    1. *Phase 1:* PyTorch Tensor Fluency, channels-first `(B, C, H, W)`, `nn.Module` subclassing, and the explicit 5-line training loop.
+    2. *Phase 2:* U-Net from scratch (`DoubleConv`, `Down`, `Up`, `1x1 Conv` segmentation head).
+    3. *Phase 3:* Multiclass Loss Functions (Cross-Entropy + Soft Dice) and Vectorized Evaluation Metrics (Confusion Matrix, per-class IoU, mDice).
+    4. *Phase 4:* BCSS Digital Pathology Data Pipeline (H&E stain augmentations, patient-isolated DataLoader, Colab training harness).
+  - **Multi-Chat Context Continuity via `.memory/`:** Separate chats will be used for specific tasks (e.g., coding/tutoring, debugging, literature analysis). All chats in this workspace share state seamlessly by reading `.memory/` and the workspace `GEMINI.md` rules.
+* **Why This Over Alternatives (Rationale):**
+  - Building code by hand develops genuine engineering autonomy and deep diagnostic capabilities necessary for thesis defense and doctoral research.
+  - Segregating chats avoids context dilution and model amnesia, while `.memory/` ensures zero loss of project decisions and invariants across sessions.
+* **Rejected Alternatives:**
+  - *End-to-End AI Code Generation*: Creates an illusion of understanding without technical autonomy; catastrophic for PhD interviews and viva voce defenses.
+  - *Monolithic Single-Chat Thread*: Causes rapid token bloat, slowing down response times and degrading reasoning quality.
+* **Consequences / Invariants:**
+  - All AI responses in this workspace must provide scaffolded hints and shape contracts, requiring Pragyan to implement the core logic.
+  - Every significant decision or curriculum milestone must be logged in `.memory/` so new chats remain aligned.
