@@ -1,0 +1,59 @@
+# Configuration for 5-Class Fully Supervised BCSS Segmentation (Meeting 1 Baseline)
+
+experiment:
+  name: "bcss_unet_baseline"
+  seed: 42
+  output_dir: "outputs/unet_bcss"
+
+data:
+  # Colab local SSD path (unzipped from MyDrive/Datasets/BCSS/)
+  raw_dir: "/content/data/bcss_raw"
+  patches_dir: "/content/data/bcss_patches_512"
+  manifest_path: "/content/data/bcss_patches_512/patch_manifest.csv"
+
+  # Tiling & Quality Filtering
+  patch_size: 512
+  stride: 512
+  max_ignore_ratio: 0.50       # Skip patches that are >50% outside_roi / exclude
+  min_foreground_ratio: 0.02   # Skip blank patches with <2% annotated tissue
+
+  # 5-Class Target Mapping (Meeting 1 Specification)
+  # 0: Background / Other (non-target tissues & white slide background)
+  # 1: Tumor epithelium (raw: 1 tumor, 19 angioinvasion, 20 dcis)
+  # 2: Stroma (raw: 2 stroma)
+  # 3: Lymphocytes / Inflammatory (raw: 3 lymphocytic_infiltrate, 10 plasma_cells, 11 other_immune_infiltrate)
+  # 4: Necrosis (raw: 4 necrosis_or_debris)
+  # 255 (ignore_index): raw 0 (outside_roi), 7 (exclude), 15 (undetermined)
+  num_classes: 5
+  ignore_index: 255
+  class_names:
+    - "Background/Other"
+    - "Tumor"
+    - "Stroma"
+    - "Lymphocytes"
+    - "Necrosis"
+
+  # Official Amgad et al. (2019) held-out TCGA Tissue Source Site (TSS) test codes
+  test_tss_codes: ["OL", "LL", "E2", "EW", "GM", "S3"]
+  val_patient_fraction: 0.20
+
+model:
+  name: "unet"
+  in_channels: 3
+  num_classes: 5
+  base_channels: 64
+  bilinear: true
+
+training:
+  epochs: 15
+  early_stopping_patience: 5   # Stop early if Val mDice plateaus to save free T4 GPU quota
+  batch_size: 4
+  grad_accum_steps: 4          # Effective batch size = 16 while avoiding 7.2GB CUDA OOM retries on T4
+  num_workers: 2
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-4
+  amp: true
+  loss:
+    ce_weight: 0.5
+    dice_weight: 0.5
+  save_visuals_count: 5

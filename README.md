@@ -1,73 +1,35 @@
-# Computational Digital Pathology: Multi-Class Tissue Semantic Segmentation
+# Digital Pathology Segmentation Thesis (BCSS)
 
-**Master's Thesis Research Repository**  
-*Author:* Pragyan Prayas Jena ([@Red-Pathfinder](https://github.com/Red-Pathfinder))  
-*Supervisory Committee:* Dr. Partha Pratim Sarangi, Dr. Deepak Ranjan Nayak (NIT Patna)
+Computational pathology semantic segmentation research (NIT Patna — Pragyan Prayas Jena & Ishuvi Misra, supervised by Dr. Partha Pratim Sarangi and Dr. Deepak Ranjan Nayak).
 
----
+## Repository Layout
 
-## 1. Abstract & Research Focus
-This research addresses the challenges of multi-class tissue characterization on gigapixel Whole Slide Images (WSIs). We target the 5-class semantic segmentation problem across Tumor Epithelium, Stroma, Necrosis, Lymphocyte Infiltration, and Background on the **BCSS (Breast Cancer Semantic Segmentation)** dataset.
+* `01_supervised_baselines/` — Stage 1 (Meeting 1): Pure PyTorch 5-class **fully supervised** baselines on BCSS (`U-Net`, `TransUNet`, `UNet++`, `ResUNet`, `Swin-UNet`, `DeepLabV3`).
+* `02_wsss_sshr/` — Stage 2 (Main Thesis): Weakly Supervised Semantic Segmentation (`SSHR` + `DFA-Imbalance`), completely decoupled from Stage 1.
+* `.memory/` — Shared project state across all Antigravity sessions (`DECISION_GRAPH.md`, `SYSTEM_STATE.md`, `ITERATIONS.md`).
+* `manuscript/` — LaTeX thesis draft and reference papers (`3170_paper.pdf` = SSHR, `6050_paper.pdf` = DFA-Imbalance).
 
-The investigation follows a two-tier paradigm:
-1. **Fully Supervised Baseline:** A rigorous standard U-Net architecture evaluated with class-wise and Mean Dice score (mDice) and Mean Intersection-over-Union (mIoU).
-2. **Advanced Paradigms:** Investigating **Single-Stage Hierarchical Rectification (SSHR)** for weakly supervised learning and **Dynamic Focal Attention (DFA)** on query-based mask decoders (SAM-Path).
+## Quick Setup (Windows & macOS)
 
----
+Requires Python 3.10+ (recommended via [`uv`](https://docs.astral.sh/uv/) or standard `venv`).
 
-## 2. Repository Layout & Architecture
-
-```text
-Thesis/
-├── .memory/               # Audit-ready Decision Ledger (Mermaid DAGs, decisions, iterations)
-│   ├── DECISION_GRAPH.md  # Architectural choices, why they were made & rejected options
-│   ├── SYSTEM_STATE.md    # Active specifications, data lineage, and hard invariants
-│   └── ITERATIONS.md      # Quantitative experiment logs
-├── configs/               # Modular YAML configs for deterministic reproducibility
-├── literature/            # Zotero foundation papers & extracted markdown summaries
-│   ├── zotero_thesis_papers/  # Local symlinks to Zotero PDFs (zero byte duplication)
-│   └── notes/             # Clean structured notes extracted via pdf-scholar-reader
-├── src/                   # PyTorch modules (DataLoaders, Models, Losses, Training)
-│   ├── data/
-│   ├── models/
-│   ├── training/
-│   └── utils/
-├── experiments/           # Experiment metrics.json and training output logs
-├── figures/               # 300+ DPI vector plots (PDF/SVG) for manuscript
-├── manuscript/            # LaTeX thesis source code (main.tex, chapters, references.bib)
-├── notebooks/             # Google Colab training runner notebooks
-└── scripts/               # Helper utilities (export_decisions_bundle.py, etc.)
+**Windows (PowerShell):**
+```powershell
+git clone https://github.com/Red-Pathfinder/Thesis.git
+cd Thesis
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r 01_supervised_baselines\requirements.txt pytest
+pytest 01_supervised_baselines\tests\test_baseline.py -v
 ```
 
----
-
-## 3. Google Colab Training Workflow
-
-Because local training of 23,422 pathology patches is compute-intensive, training runs on Google Colab accelerators:
-
+**macOS / Linux:**
 ```bash
-# 1. In Colab, clone the repository
-!git clone https://github.com/Red-Pathfinder/Thesis.git
-%cd Thesis
-
-# 2. Install dependencies
-!pip install -r requirements.txt
-
-# 3. Mount Google Drive for heavy checkpoint storage
-from google.colab import drive
-drive.mount('/content/drive')
-
-# 4. Run baseline training
-!python src/train.py --config configs/baseline_unet_bcss.yaml --checkpoint-dir /content/drive/MyDrive/Thesis_Checkpoints/
+git clone https://github.com/Red-Pathfinder/Thesis.git
+cd Thesis
+uv venv .venv && source .venv/bin/activate   # or python3 -m venv .venv
+pip install -r 01_supervised_baselines/requirements.txt pytest
+pytest 01_supervised_baselines/tests/test_baseline.py -v
 ```
 
----
-
-## 4. Auditing & Peer Review
-
-To export all research decisions, system states, and experiment configs into a single ZIP for external review (e.g., Claude or your advisory committee):
-
-```bash
-python3 scripts/export_decisions_bundle.py
-```
-This generates `thesis_decisions_bundle_<timestamp>.zip` ready to share for an independent second opinion.
+See [01_supervised_baselines/README.md](01_supervised_baselines/README.md) and [01_supervised_baselines/HANDOFF_PROMPT.md](01_supervised_baselines/HANDOFF_PROMPT.md) for GPU training on Google Colab / Kaggle and multi-developer collaboration rules.

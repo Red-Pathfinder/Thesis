@@ -16,7 +16,7 @@ This file provides a living snapshot of the thesis research architecture, active
 
 ## 2. Hard Invariants (Must Not Be Broken)
 1. **Zero Data Leakage:** Patches must be partitioned strictly by patient ID. Never perform random patch-level splitting.
-2. **Deterministic Reproducibility:** Fixed seeds (`torch.manual_seed(42)`, `np.random.seed(42)`, deterministic CuDNN).
+2. **Deterministic Reproducibility:** Fixed seeds (`torch.manual_seed(42)`, `np.random.seed(42)`). On Colab T4, `cudnn.benchmark=True` is permitted when `cudnn.deterministic=True` triggers 7+ GB workspace OOM fallbacks.
 3. **Weight Hygiene:** Never commit model weights (`*.pt`, `*.pth`, `*.onnx`) or gigapixel WSIs to Git.
 4. **Epistemic Honesty:** All claims in the thesis manuscript must trace back to recorded experiment numbers in `ITERATIONS.md` or verified citations.
 5. **Socratic Guided Learning:** The assistant functions as a tutor/mentor. Do not generate finished code blocks for model architectures, losses, or metrics; provide shape contracts and let the student implement the logic ([DEC-004]).
@@ -25,17 +25,16 @@ This file provides a living snapshot of the thesis research architecture, active
 ---
 
 ## 3. Active Learning & Implementation Milestones
-* **Phase 1: PyTorch Fundamentals & Tensor Mechanics:** In Progress (Challenge 1: 2D Convolution and Shape Invariants).
-* **Phase 2: U-Net from Scratch:** Pending (Blocks: `DoubleConv`, `Down`, `Up`, `OutConv`).
-* **Phase 3: Losses & Segmentation Metrics:** Pending (CE + Soft Dice, Confusion Matrix, mIoU).
-* **Phase 4: Digital Pathology Data Lineage & BCSS Harness:** Pending (Patches, Albumentations, Colab execution).
+* **Stage 01 — U-Net Baseline (`01_supervised_baselines/`):** Completed 15-epoch T4 run (`[CYCLE-01]`: Test `mDice = 0.7798`, `mIoU = 0.6464`). Outputs saved locally and on Drive.
+* **Next Baselines (`01_supervised_baselines/models/`):** Implement `TransUNet`, `UNet++`, `ResUNet`, `Swin-UNet`, and `DeepLabV3` using the cached `bcss_patches_512.zip` pipeline.
+* **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---
 
 ## 4. Directory Layout & Roles
-* `src/`: PyTorch modules (DataLoaders, U-Net architecture, losses, training loop).
-* `configs/`: Modular YAML configs defining hyperparameters and dataset paths.
-* `literature/`: Zotero foundation papers (symlinked) and Markdown extraction notes.
-* `manuscript/`: Overleaf/LaTeX chapters and compiled references.
-* `notebooks/`: Colab execution notebooks.
+* `01_supervised_baselines/`: Self-contained 1st-meeting fully supervised BCSS baselines in pure PyTorch (`U-Net`, then `TransUNet`, `UNet++`, `ResUNet`, `Swin-UNet`, `DeepLabV3`).
+  - `configs/`, `data_prep/`, `datasets/`, `models/`, `losses_metrics/`, `notebooks/`, `outputs/`.
+* `02_wsss_sshr/`: Reserved for the main thesis experiment (`SSHR` + `DFA-Imbalance`), completely decoupled from `01_supervised_baselines/`.
+* `data/`: Gitignored local scratch/sample storage (`data/raw/`, `data/patches/`). Full dataset lives on Google Drive (`MyDrive/Datasets/BCSS/`) and is unzipped to `/content/data/` in Colab.
+* `manuscript/`: Overleaf/LaTeX chapters and reference PDFs (`3170_paper.pdf`, `6050_paper.pdf`).
 * `.memory/`: Self-contained decision ledger (audit-ready).

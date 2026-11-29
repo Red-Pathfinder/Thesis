@@ -8,8 +8,9 @@ env/
 venv/
 .venv/
 
-# Jupyter Notebook Checkpoints
+# Jupyter Notebook Checkpoints & Pytest Cache
 .ipynb_checkpoints/
+.pytest_cache/
 
 # Heavy Deep Learning Checkpoints & Weights (Store on Google Drive in Colab)
 *.pt
@@ -21,8 +22,9 @@ experiments/*/checkpoints/
 experiments/*/*.pt
 
 # Large Pathology Data & WSIs (Keep manifests only)
-data/raw/
-data/patches/
+data/
+*.webloc
+Project 7th sem submission/
 *.svs
 *.wsi
 *.tif

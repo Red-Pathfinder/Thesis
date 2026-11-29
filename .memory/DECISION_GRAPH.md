@@ -7,10 +7,12 @@ graph TD
     DEC001["DEC-001: Establish Supervised U-Net Baseline on BCSS"] --> DEC002["DEC-002: Cloud-First Colab Strategy with GitHub Sync"]
     DEC001 --> DEC003["DEC-003: Patient-Stratified Data Lineage Contract"]
     DEC001 --> DEC004["DEC-004: Socratic Guided Learning & 4-Phase Curriculum"]
+    DEC001 --> DEC005["DEC-005: Isolated 01_supervised_baselines & Amgad-2019 Test Split"]
     DEC001 -.-> REJ001["REJECTED: Jumping directly to WSSS/SSHR without fully supervised baseline"]
     DEC002 -.-> REJ002["REJECTED: Purely local GPU training (memory & compute bottleneck)"]
     DEC004 -.-> REJ003["REJECTED: End-to-end AI code generation (zero student mastery)"]
     DEC004 -.-> REJ004["REJECTED: Monolithic single-chat context overload"]
+    DEC005 -.-> REJ005["REJECTED: Using BCSS-WSSS (image-level train labels) for supervised training"]
 ```
 
 ---
@@ -79,3 +81,19 @@ graph TD
 * **Consequences / Invariants:**
   - All AI responses in this workspace must provide scaffolded hints and shape contracts, requiring Pragyan to implement the core logic.
   - Every significant decision or curriculum milestone must be logged in `.memory/` so new chats remain aligned.
+
+---
+
+### [DEC-005] Isolated `01_supervised_baselines/` & Official Amgad-2019 Patient Split
+* **Date:** 2026-11-28
+* **Status:** Accepted (Supersedes: None | Depends On: DEC-001, DEC-003)
+* **Context:** The first supervisory meeting requires establishing fully supervised 5-class segmentation baselines (`U-Net`, followed by `TransUNet`, `UNet++`, `ResUNet`, `Swin-UNet`, `DeepLabV3`) purely in PyTorch before moving to the primary thesis experiments (`SSHR` + `DFA-Imbalance`). Meanwhile, `BCSS-WSSS` (23,422 train patches) only contains image-level labels in its training split.
+* **Decision:**
+  - Isolate all Stage 1 supervised experiments under `01_supervised_baselines/` (completely decoupled from future `02_wsss_sshr/`).
+  - Source pixel-level masks from `PathologyDataScience/BCSS` (151 0.25 MPP ROIs hosted via Drive shortcut `MyDrive/Datasets/BCSS/`).
+  - Map raw BCSS annotations into 5 target classes (`0: Background/Other`, `1: Tumor`, `2: Stroma`, `3: Lymphocytes`, `4: Necrosis`, `255: ignore_index` for `outside_roi`/`exclude`/`undetermined`).
+  - Enforce the official Amgad et al. (2019) held-out hospital TSS test split (`OL, LL, E2, EW, GM, S3`) and an 80/20 patient-stratified train/val split.
+  - Defer interactive guided explanations until requested by Pragyan while keeping clean documented pure-PyTorch implementations.
+* **Rejected Alternatives:**
+  - *Training fully supervised U-Net on BCSS-WSSS train split:* Lacks pixel-level masks for training patches.
+  - *Mixing Stage 1 baseline scripts into root `src/`:* Creates path coupling before `02_wsss_sshr/`.
