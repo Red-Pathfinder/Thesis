@@ -1,14 +1,4 @@
-"""Pure PyTorch DeepLabV3 (Chen et al., 2017) with Multi-Grid Dilated ResNet Backbone and ASPP.
-
-Architecture overview:
-    1. Multi-grid Dilated ResNet-34 backbone preserving spatial resolution at output_stride 16 (or 8).
-    2. Atrous Spatial Pyramid Pooling (ASPP): 1x1 conv + 3 atrous 3x3 branches + global image pooling.
-    3. Segmentation head: 3x3 refinement -> 1x1 class projection -> bilinear upsample to (H, W).
-
-Shape contract:
-    Input image batch : (B, 3, H, W)
-    Output logits     : (B, num_classes, H, W)
-"""
+"""Pure PyTorch DeepLabV3 (dilated ResNet-34 + ASPP) for 5-class BCSS segmentation."""
 
 from __future__ import annotations
 
@@ -101,7 +91,7 @@ class ASPPPooling(nn.Module):
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         h, w = x.shape[-2:]
-        # BatchNorm2d raises ValueError on (1, C, 1, 1) during training; fall back to running stats.
+        # Use running stats if batch_size=1 in train mode, otherwise BN crashes on 1x1 spatial size
         if self.training and x.size(0) == 1:
             was_training = self.pool[2].training
             self.pool[2].eval()
