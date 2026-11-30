@@ -6,6 +6,10 @@ import torch.nn as nn
 
 from .unet import UNet
 
+MODEL_REGISTRY: dict[str, type[nn.Module]] = {
+    "unet": UNet,
+}
+
 
 def build_model(
     name: str,
@@ -13,20 +17,23 @@ def build_model(
     num_classes: int = 5,
     base_channels: int = 64,
     bilinear: bool = True,
+    **kwargs: object,
 ) -> nn.Module:
-    """Instantiate a pure PyTorch segmentation model by name."""
+    """Instantiate a pure PyTorch segmentation model by name from MODEL_REGISTRY."""
     key = name.lower().strip()
-    if key == "unet":
-        return UNet(
+    if key in MODEL_REGISTRY:
+        return MODEL_REGISTRY[key](
             in_channels=in_channels,
             num_classes=num_classes,
             base_channels=base_channels,
             bilinear=bilinear,
+            **kwargs,
         )
+    available = sorted(MODEL_REGISTRY.keys())
     raise ValueError(
-        f"Unknown model '{name}'. Currently implemented: ['unet']. "
-        "Upcoming: transunet, unet++, resunet, swinunet, deeplabv3."
+        f"Unknown model '{name}'. Registered models: {available}. "
+        "Add new models in models/<model>.py and register them in MODEL_REGISTRY."
     )
 
 
-__all__ = ["UNet", "build_model"]
+__all__ = ["MODEL_REGISTRY", "UNet", "build_model"]

@@ -9,18 +9,19 @@ Computational pathology semantic segmentation research (NIT Patna — Pragyan Pr
 * `.memory/` — Shared project state across all Antigravity sessions (`DECISION_GRAPH.md`, `SYSTEM_STATE.md`, `ITERATIONS.md`).
 * `manuscript/` — LaTeX thesis draft and reference papers (`3170_paper.pdf` = SSHR, `6050_paper.pdf` = DFA-Imbalance).
 
-## Quick Setup (Windows & macOS)
+## Quick Local Setup (Windows & macOS)
 
-Requires Python 3.10+ (recommended via [`uv`](https://docs.astral.sh/uv/) or standard `venv`).
+Requires Python 3.10+ (CPU PyTorch locally for writing & testing code; GPU training runs on Colab or Kaggle).
 
 **Windows (PowerShell):**
+> Using `.venv\Scripts\python` directly avoids PowerShell `Set-ExecutionPolicy` errors.
 ```powershell
 git clone https://github.com/Red-Pathfinder/Thesis.git
 cd Thesis
 python -m venv .venv
-.venv\Scripts\Activate.ps1
-pip install -r 01_supervised_baselines\requirements.txt pytest
-pytest 01_supervised_baselines\tests\test_baseline.py -v
+.venv\Scripts\python -m pip install --upgrade pip
+.venv\Scripts\python -m pip install -r 01_supervised_baselines\requirements.txt pytest
+.venv\Scripts\python -m pytest 01_supervised_baselines\tests\test_baseline.py -v
 ```
 
 **macOS / Linux:**
@@ -29,7 +30,11 @@ git clone https://github.com/Red-Pathfinder/Thesis.git
 cd Thesis
 uv venv .venv && source .venv/bin/activate   # or python3 -m venv .venv
 pip install -r 01_supervised_baselines/requirements.txt pytest
-pytest 01_supervised_baselines/tests/test_baseline.py -v
+python -m pytest 01_supervised_baselines/tests/test_baseline.py -v
 ```
 
-See [01_supervised_baselines/README.md](01_supervised_baselines/README.md) and [01_supervised_baselines/HANDOFF_PROMPT.md](01_supervised_baselines/HANDOFF_PROMPT.md) for GPU training on Google Colab / Kaggle and multi-developer collaboration rules.
+## How Our Lab Workflow Works
+
+1. **Code in GitHub, Heavy Data & Weights in Cloud Storage:** Never commit `.zip` datasets or `*.pt` checkpoints to Git. Both collaborators train on the exact same canonical `bcss_patches_512.zip` (`85/21/45` patients; `5,205/1,067/2,225` patches).
+2. **Feature Branch per Model (Zero Merge Conflicts):** Work on `<your_name>/<model>` (e.g. `ishuvi/unetpp`), push your branch, verify tests pass, and merge cleanly into `main`.
+3. **See [01_supervised_baselines/README.md](01_supervised_baselines/README.md) & [01_supervised_baselines/HANDOFF_PROMPT.md](01_supervised_baselines/HANDOFF_PROMPT.md)** for dataset sync steps, Colab/Kaggle GPU execution, and the Antigravity guided-learning prompt.
