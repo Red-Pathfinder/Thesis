@@ -10,6 +10,7 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
 | :---: | :---: | :--- | :--- | :---: | :---: | :--- |
 | **00** | 2026-11-07 | Environment setup & pipeline verification | `baseline_unet_bcss.yaml` | Pending | [INITIALIZED] | Workspace and decision ledger configured. |
 | **01** | 2026-11-29 | 5-Class Supervised U-Net Baseline on BCSS (Colab T4) | `bcss_unet.yaml` (15 epochs, bs=4x4, CE+SoftDice) | `0.7798` / `0.6464` (Test) | [COMPLETED] | Best Val mDice `0.7849` at epoch 14; zero leakage across 151 patients. |
+| **02** | 2026-11-30 | 5-Class Supervised DeepLabV3 Baseline on BCSS (Colab T4) | `bcss_deeplabv3.yaml` (15 epochs, OS=16, bs=4x4) | `0.7689` / `0.6353` (Test) | [COMPLETED] | Best Val mDice `0.7989` (Ep 15); beat U-Net on Tumor/Necrosis/Lymphocytes, lagged on Bg/Other (`0.5766`). |
 
 ---
 
@@ -31,3 +32,16 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
   - `Lymphocytes`: Dice `0.7725`, IoU `0.6293`
   - `Background/Other`: Dice `0.6328`, IoU `0.4629`
 * **Artifacts:** `01_supervised_baselines/outputs/unet_bcss/{unet_history.csv, unet_test_metrics.json, unet_test_predictions.png}`; checkpoint `unet_best.pt` saved on Drive (`MyDrive/Datasets/BCSS/checkpoints/unet_bcss/`).
+
+### [CYCLE-02]: Pure PyTorch 5-Class DeepLabV3 Baseline (`01_supervised_baselines/`)
+* **Split:** Identical canonical split (85 train / 21 val / 45 test patients; 5,205 / 1,067 / 2,225 patches).
+* **Validation Peak:** Epoch 15 — `Val Loss: 0.5438`, `Val mIoU: 0.6740`, `Val mDice: 0.7989`.
+* **Held-Out Test Metrics (`deeplabv3_test_metrics.json`):**
+  - Overall: `mDice = 0.7689`, `mIoU = 0.6353` (Loss `0.5249`: CE `0.4513`, Dice `0.5986`)
+  - `Tumor`: Dice `0.8846`, IoU `0.7931`
+  - `Stroma`: Dice `0.8222`, IoU `0.6980`
+  - `Necrosis`: Dice `0.7885`, IoU `0.6508`
+  - `Lymphocytes`: Dice `0.7728`, IoU `0.6297`
+  - `Background/Other`: Dice `0.5766`, IoU `0.4050`
+* **Key Insight:** ASPP multi-scale context outperformed U-Net on `Tumor`, `Necrosis`, and `Lymphocytes`, while `16x` direct upsampling without skip connections caused smoother boundaries and lower `Background/Other` IoU.
+* **Artifacts:** `01_supervised_baselines/outputs/deeplabv3_bcss/{deeplabv3_history.csv, deeplabv3_test_metrics.json, deeplabv3_test_predictions.png}`; checkpoint saved on Drive (`MyDrive/Datasets/BCSS_Runs/checkpoints/deeplabv3_bcss/`).

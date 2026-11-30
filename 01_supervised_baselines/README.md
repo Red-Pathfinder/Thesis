@@ -26,7 +26,7 @@ To ensure **100% apples-to-apples comparisons** across every collaborator and ar
 | Model | Test mDice | Test mIoU | Tumor Dice | Stroma Dice | Lymphocytes Dice | Necrosis Dice | Bg/Other Dice | Status |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **U-Net** (`unet`) | `0.7798` | `0.6464` | `0.8823` | `0.8277` | `0.7725` | `0.7836` | `0.6328` | Done (`[CYCLE-01]`) |
-| **DeepLabV3** (`deeplabv3`) | — | — | — | — | — | — | — | Ready to Train (`bcss_deeplabv3.yaml`) |
+| **DeepLabV3** (`deeplabv3`) | `0.7689` | `0.6353` | `0.8846` | `0.8222` | `0.7728` | `0.7885` | `0.5766` | Done (`[CYCLE-02]`) |
 | `TransUNet` | — | — | — | — | — | — | — | Planned |
 | `UNet++` | — | — | — | — | — | — | — | Planned |
 | `ResUNet` | — | — | — | — | — | — | — | Planned |
