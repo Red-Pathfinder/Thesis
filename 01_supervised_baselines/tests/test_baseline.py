@@ -22,8 +22,9 @@ from data_prep.prepare_bcss import (
 from datasets.bcss_dataset import BCSSPatchDataset, verify_zero_patient_leakage
 from compare_models import save_comparison_outputs
 from losses_metrics import CombinedSegmentationLoss, SegmentationMeter, SoftDiceLoss
-from models import build_model
+from models import build_model, build_model_from_config
 from train import run_training
+import yaml
 
 
 def test_unet_shapes_and_odd_sizes() -> None:
@@ -32,6 +33,34 @@ def test_unet_shapes_and_odd_sizes() -> None:
         x = torch.randn(2, 3, hw[0], hw[1])
         logits = model(x)
         assert logits.shape == (2, 5, hw[0], hw[1])
+
+
+def test_deeplabv3_shapes_odd_sizes_and_bs1_train() -> None:
+    for stride in (16, 8):
+        model = build_model(
+            "deeplabv3",
+            in_channels=3,
+            num_classes=5,
+            base_channels=16,
+            aspp_channels=32,
+            output_stride=stride,
+        )
+        model.train()
+        # Verify batch_size=1 in train() mode does not crash ASPP global pooling
+        x_bs1 = torch.randn(1, 3, 130, 134)
+        out_bs1 = model(x_bs1)
+        assert out_bs1.shape == (1, 5, 130, 134)
+
+        x = torch.randn(2, 3, 256, 256)
+        out = model(x)
+        assert out.shape == (2, 5, 256, 256)
+        out.sum().backward()
+
+    # Verify YAML config builds DeepLabV3 cleanly
+    with open(BASELINE_ROOT / "configs" / "bcss_deeplabv3.yaml") as f:
+        cfg = yaml.safe_load(f)
+    full_model = build_model_from_config(cfg["model"])
+    assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
 
 
 def test_losses_handle_ignore_index_and_gradients() -> None:

@@ -20,7 +20,7 @@ if str(_BASELINE_ROOT) not in sys.path:
 
 from datasets.bcss_dataset import BCSSPatchDataset
 from losses_metrics import CombinedSegmentationLoss, SegmentationMeter
-from models import build_model
+from models import build_model_from_config
 from utils import get_device, save_prediction_grid, set_seed
 
 
@@ -128,13 +128,7 @@ def main() -> None:
         pin_memory=device.type == "cuda",
     )
 
-    model = build_model(
-        name=model_cfg["name"],
-        in_channels=int(model_cfg["in_channels"]),
-        num_classes=int(model_cfg["num_classes"]),
-        base_channels=int(model_cfg.get("base_channels", 64)),
-        bilinear=bool(model_cfg.get("bilinear", True)),
-    ).to(device)
+    model = build_model_from_config(model_cfg).to(device)
 
     ckpt = torch.load(args.checkpoint, map_location=device, weights_only=True)
     state_dict = ckpt.get("model_state_dict", ckpt)

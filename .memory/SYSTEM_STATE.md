@@ -26,7 +26,8 @@ This file provides a living snapshot of the thesis research architecture, active
 
 ## 3. Active Learning & Implementation Milestones
 * **Stage 01 — U-Net Baseline (`01_supervised_baselines/`):** Completed 15-epoch T4 run (`[CYCLE-01]`: Test `mDice = 0.7798`, `mIoU = 0.6464`). Outputs saved locally and on Drive.
-* **Next Baselines (`01_supervised_baselines/models/`):** Implement `TransUNet`, `UNet++`, `ResUNet`, `Swin-UNet`, and `DeepLabV3` using the cached `bcss_patches_512.zip` pipeline.
+* **Stage 01 — DeepLabV3 (`01_supervised_baselines/models/deeplabv3.py`):** Pure PyTorch Dilated ResNet-34 + ASPP implemented & unit-tested; ready for Colab/Kaggle training (`configs/bcss_deeplabv3.yaml`).
+* **Next Baselines (`01_supervised_baselines/models/`):** `TransUNet`, `UNet++`, `ResUNet`, and `Swin-UNet`.
 * **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---

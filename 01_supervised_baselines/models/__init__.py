@@ -4,31 +4,20 @@ from __future__ import annotations
 
 import torch.nn as nn
 
+from .deeplabv3 import DeepLabV3
 from .unet import UNet
 
 MODEL_REGISTRY: dict[str, type[nn.Module]] = {
     "unet": UNet,
+    "deeplabv3": DeepLabV3,
 }
 
 
-def build_model(
-    name: str,
-    in_channels: int = 3,
-    num_classes: int = 5,
-    base_channels: int = 64,
-    bilinear: bool = True,
-    **kwargs: object,
-) -> nn.Module:
+def build_model(name: str, **kwargs: object) -> nn.Module:
     """Instantiate a pure PyTorch segmentation model by name from MODEL_REGISTRY."""
     key = name.lower().strip()
     if key in MODEL_REGISTRY:
-        return MODEL_REGISTRY[key](
-            in_channels=in_channels,
-            num_classes=num_classes,
-            base_channels=base_channels,
-            bilinear=bilinear,
-            **kwargs,
-        )
+        return MODEL_REGISTRY[key](**kwargs)
     available = sorted(MODEL_REGISTRY.keys())
     raise ValueError(
         f"Unknown model '{name}'. Registered models: {available}. "
@@ -36,4 +25,15 @@ def build_model(
     )
 
 
-__all__ = ["MODEL_REGISTRY", "UNet", "build_model"]
+def build_model_from_config(
+    model_cfg: dict[str, object],
+    name_override: str | None = None,
+) -> nn.Module:
+    """Build a registered model directly from a YAML `model:` mapping."""
+    params = dict(model_cfg)
+    model_name = str(name_override or params.pop("name"))
+    params.pop("name", None)
+    return build_model(model_name, **params)
+
+
+__all__ = ["DeepLabV3", "MODEL_REGISTRY", "UNet", "build_model", "build_model_from_config"]

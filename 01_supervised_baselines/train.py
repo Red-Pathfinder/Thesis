@@ -20,7 +20,7 @@ if str(_BASELINE_ROOT) not in sys.path:
 from datasets.bcss_dataset import BCSSPatchDataset
 from eval import evaluate_split, format_metrics_table
 from losses_metrics import CombinedSegmentationLoss
-from models import build_model
+from models import build_model_from_config
 from utils import get_device, save_prediction_grid, set_seed
 
 
@@ -124,6 +124,7 @@ def run_training(
         train_ds,
         batch_size=batch_size,
         shuffle=True,
+        drop_last=len(train_ds) >= batch_size,
         num_workers=num_workers,
         pin_memory=pin_mem,
         persistent_workers=persist,
@@ -145,13 +146,7 @@ def run_training(
         persistent_workers=persist,
     )
 
-    model = build_model(
-        name=model_name,
-        in_channels=int(model_cfg["in_channels"]),
-        num_classes=int(model_cfg["num_classes"]),
-        base_channels=int(model_cfg.get("base_channels", 64)),
-        bilinear=bool(model_cfg.get("bilinear", True)),
-    ).to(device)
+    model = build_model_from_config(model_cfg, name_override=model_override).to(device)
 
     criterion = CombinedSegmentationLoss(
         num_classes=int(data_cfg["num_classes"]),
