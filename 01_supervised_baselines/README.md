@@ -51,7 +51,7 @@ To ensure **100% apples-to-apples comparisons** across every collaborator and ar
 4. **GPU Training (Colab or Kaggle):**
    * Push your branch first, then open `01_supervised_baselines/notebooks/Run_Baseline_Colab_Kaggle.ipynb` on **Colab (T4)** or **Kaggle (T4x2 / P100)**.
    * Set `GIT_BRANCH`, `CONFIG_FILE`, and `RUN_TAG` in Cell 1 and click **Run all**.
-   * **Colab Dataset Shortcut Setup (One-Time, 0 GB downloaded to Windows):** Open Pragyan's shared `bcss_patches_512.zip` link $\rightarrow$ click **Organize / Add shortcut to Drive** $\rightarrow$ save inside your own writable `MyDrive/Datasets/BCSS/`. Your checkpoints save to your own `MyDrive/Datasets/BCSS_Runs/` (never fails with read-only permissions!).
+   * **Colab Dataset Shortcut Setup (One-Time, 0 GB downloaded to Windows):** Open Pragyan's shared `Datasets` folder (`1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o`) $\rightarrow$ click **Organize / Add shortcut to Drive** $\rightarrow$ save directly inside **`MyDrive`** (so `/content/drive/MyDrive/Datasets/BCSS/bcss_patches_512.zip` and `/content/drive/MyDrive/Datasets/BCSS_Runs/` resolve cleanly; each model writes to its own `<run_tag>` subfolder).
    * **Kaggle Setup:** Upload `bcss_patches_512.zip` once as a private Kaggle Dataset (`bcss-patches-512`) and attach it via **Add Input** in your Kaggle notebook for instant loading (30 hrs/week free GPU!).
 5. **Commit Lightweight Results Back to GitHub:**
    * Download `<model>_results_for_github.zip` from Colab/Kaggle and extract into `01_supervised_baselines/outputs/<run_tag>/` (`*_history.csv`, `*_test_metrics.json`, `*_test_predictions.png` — **NEVER commit `*.pt` weights!**).
