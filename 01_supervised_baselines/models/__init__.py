@@ -5,11 +5,13 @@ from __future__ import annotations
 import torch.nn as nn
 
 from .deeplabv3 import DeepLabV3
+from .resunet import ResUNet
 from .unet import UNet
 
 MODEL_REGISTRY: dict[str, type[nn.Module]] = {
     "unet": UNet,
     "deeplabv3": DeepLabV3,
+    "resunet": ResUNet,
 }
 
 
@@ -36,4 +38,11 @@ def build_model_from_config(
     return build_model(model_name, **params)
 
 
-__all__ = ["DeepLabV3", "MODEL_REGISTRY", "UNet", "build_model", "build_model_from_config"]
+__all__ = [
+    "DeepLabV3",
+    "MODEL_REGISTRY",
+    "ResUNet",
+    "UNet",
+    "build_model",
+    "build_model_from_config",
+]

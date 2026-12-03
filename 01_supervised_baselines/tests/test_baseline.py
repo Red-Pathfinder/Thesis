@@ -63,6 +63,34 @@ def test_deeplabv3_shapes_odd_sizes_and_bs1_train() -> None:
     assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
 
 
+def test_resunet_shapes_odd_sizes_and_gradients() -> None:
+    for bilinear in (True, False):
+        model = build_model(
+            "resunet",
+            in_channels=3,
+            num_classes=5,
+            base_channels=16,
+            bilinear=bilinear,
+            dropout=0.1,
+        )
+        model.train()
+        for hw in [(256, 256), (131, 135)]:
+            x = torch.randn(2, 3, hw[0], hw[1])
+            out = model(x)
+            assert out.shape == (2, 5, hw[0], hw[1])
+
+        model.zero_grad(set_to_none=True)
+        loss = model(torch.randn(2, 3, 128, 128)).sum()
+        loss.backward()
+        grad_norms = [p.grad.abs().sum().item() for p in model.parameters() if p.grad is not None]
+        assert len(grad_norms) > 0 and all(torch.isfinite(torch.tensor(g)) for g in grad_norms)
+
+    with open(BASELINE_ROOT / "configs" / "bcss_resunet.yaml") as f:
+        cfg = yaml.safe_load(f)
+    full_model = build_model_from_config(cfg["model"])
+    assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
+
+
 def test_losses_handle_ignore_index_and_gradients() -> None:
     logits = torch.randn(2, 5, 32, 32, requires_grad=True)
     targets = torch.randint(0, 5, (2, 32, 32))
