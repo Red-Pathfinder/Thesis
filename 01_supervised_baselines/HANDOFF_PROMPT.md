@@ -6,20 +6,19 @@ Use this prompt when starting from a **completely fresh Windows 10/11 laptop** w
 
 ## Before Pasting (2-Minute Browser Checklist)
 1. **GitHub Collaborator:** Pragyan adds your GitHub username (`ishuvimisra@gmail.com`) under `Red-Pathfinder/Thesis -> Settings -> Collaborators`.
-2. **Google Drive Shortcut (`ishuvi.misra1004@gmail.com`, 0 GB local download!):**
-   * Log into Google Drive with **`ishuvi.misra1004@gmail.com`**.
+2. **Google Drive Shortcut (`ishuvimisra@gmail.com`, 0 GB local download!):**
+   * Log into Google Drive with **`ishuvimisra@gmail.com`**.
    * Open **Shared with me** (or [`Datasets`](https://drive.google.com/drive/folders/1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o)) $\rightarrow$ **Organize $\rightarrow$ Add shortcut to Drive** $\rightarrow$ save directly inside **`MyDrive`** (so it appears as `MyDrive/Datasets`, containing `BCSS/bcss_patches_512.zip` and `BCSS_Model_Runs/`).
 3. **Open an Empty Folder in Antigravity:**
-   * Create an empty folder on Windows (e.g., `Documents\Thesis`), open that empty folder in **Antigravity** (signed into **`ishuvi.misra1004@gmail.com`**), and paste the entire prompt below:
+   * Create an empty folder on Windows (e.g., `Documents\Thesis`), open that empty folder in **Antigravity** (signed into **`ishuvimisra@gmail.com`**), and paste the entire prompt below:
 
 ---
 
 ```text
 I am starting from a completely fresh Windows 10/11 laptop with ONLY Antigravity installed — I do NOT have Git, Python, uv, or the GitHub repo cloned yet. Please handle my full setup step by step, install all required dependencies, verify every tool, and guide me through implementing my first segmentation model (like UNet++) cleanly.
 
-### My Accounts & Roles (Keep Strictly Separate!)
-- **Google / Antigravity / Drive / Colab:** `ishuvi.misra1004@gmail.com` (Google AI Pro; Pragyan shared the `Datasets` folder `1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o` with Editor access here, shortcutted at `MyDrive/Datasets/`).
-- **GitHub (Git commits & push ONLY):** `ishuvimisra@gmail.com`.
+### My Account
+- **Google / Antigravity / Drive / Colab / GitHub:** `ishuvimisra@gmail.com` (Pragyan shared the `Datasets` folder `1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o` with Editor access here, shortcutted at `MyDrive/Datasets/`).
 
 ---
 
@@ -52,8 +51,8 @@ Run and verify each step in PowerShell on my Windows laptop (explain clearly onl
    - Verify all imports work cleanly (`torch`, `torchvision`, `numpy`, `pandas`, `PIL`, `yaml`, `tqdm`, `matplotlib`, `pytest`).
    - Run `.venv\Scripts\python.exe -m pytest 01_supervised_baselines\tests\test_baseline.py -v` and confirm **all existing tests pass** (`U-Net` and `DeepLabV3` are already implemented).
 
-6. **Verify Google Drive Dataset Shortcut (`ishuvi.misra1004@gmail.com`):**
-   - Check (if Drive tools are available) or ask me to confirm that the shared `Datasets` folder (`1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o`) is shortcutted at `MyDrive/Datasets/` on `ishuvi.misra1004@gmail.com` so Colab can read `MyDrive/Datasets/BCSS/bcss_patches_512.zip` and write my model checkpoints/outputs into `MyDrive/Datasets/BCSS_Model_Runs/` (under a separate `<model>_bcss` folder so nothing overwrites Pragyan's `unet_bcss` or `deeplabv3_bcss` runs).
+6. **Verify Google Drive Dataset Shortcut (`ishuvimisra@gmail.com`):**
+   - Check (if Drive tools are available) or ask me to confirm that the shared `Datasets` folder (`1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o`) is shortcutted at `MyDrive/Datasets/` on `ishuvimisra@gmail.com` so Colab can read `MyDrive/Datasets/BCSS/bcss_patches_512.zip` and write my model checkpoints/outputs into `MyDrive/Datasets/BCSS_Model_Runs/` (under a separate `<model>_bcss` folder so nothing overwrites Pragyan's `unet_bcss` or `deeplabv3_bcss` runs).
 
 ---
 
@@ -74,9 +73,9 @@ Run and verify each step in PowerShell on my Windows laptop (explain clearly onl
 
 ---
 
-### Phase 3: Push Code & Run GPU Training in Google Colab (`ishuvi.misra1004@gmail.com`)
+### Phase 3: Push Code & Run GPU Training in Google Colab (`ishuvimisra@gmail.com`)
 - Commit & push my branch (`git push -u origin ishuvi/<model>`); when Git Credential Manager opens the browser login, prompt me to sign into my GitHub account (`ishuvimisra@gmail.com`). Never commit `*.pt`, `*.pth`, `*.zip`, or dataset files.
-- Give me the exact `GIT_BRANCH`, `CONFIG_FILE`, and `RUN_TAG` (e.g. `unetpp_bcss`) to set in Cell 1 of `01_supervised_baselines/notebooks/Run_Baseline_Colab_Kaggle.ipynb` on Colab (`T4 GPU`, signed into `ishuvi.misra1004@gmail.com`). Checkpoints save to `MyDrive/Datasets/BCSS_Model_Runs/checkpoints/<run_tag>/`, and dataset verification automatically enforces `85/21/45` patients and `5205/1067/2225` patches.
+- Give me the exact `GIT_BRANCH`, `CONFIG_FILE`, and `RUN_TAG` (e.g. `unetpp_bcss`) to set in Cell 1 of `01_supervised_baselines/notebooks/Run_Baseline_Colab_Kaggle.ipynb` on Colab (`T4 GPU`, signed into `ishuvimisra@gmail.com`). Checkpoints save to `MyDrive/Datasets/BCSS_Model_Runs/checkpoints/<run_tag>/`, and dataset verification automatically enforces `85/21/45` patients and `5205/1067/2225` patches.
 
 ---
 
