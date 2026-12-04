@@ -29,7 +29,7 @@ To ensure **100% apples-to-apples comparisons** across every collaborator and ar
 | **DeepLabV3** (`deeplabv3`) | `0.7689` | `0.6353` | `0.8846` | `0.8222` | `0.7728` | `0.7885` | `0.5766` | Done (`[CYCLE-02]`) |
 | `TransUNet` | — | — | — | — | — | — | — | Planned |
 | `UNet++` | — | — | — | — | — | — | — | Planned |
-| `ResUNet` | — | — | — | — | — | — | — | Planned |
+| **ResUNet** (`resunet`) | `0.7644` | `0.6257` | `0.8758` | `0.8178` | `0.7591` | `0.7372` | `0.6323` | Done (`[CYCLE-03]`) |
 | `Swin-UNet` | — | — | — | — | — | — | — | Planned |
 
 ---
