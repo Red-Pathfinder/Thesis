@@ -48,11 +48,11 @@ To ensure **100% apples-to-apples comparisons** across every collaborator and ar
    * Register in `01_supervised_baselines/models/__init__.py` (`MODEL_REGISTRY`)
    * Config file: `01_supervised_baselines/configs/bcss_<model>.yaml` (`epochs: 15`, `batch_size * grad_accum_steps = 16` for 16 GB T4/P100 safety)
    * Unit test in `01_supervised_baselines/tests/test_baseline.py`
-4. **GPU Training (Colab or Kaggle):**
-   * Push your branch first, then open `01_supervised_baselines/notebooks/Run_Baseline_Colab_Kaggle.ipynb` on **Colab (T4)** or **Kaggle (T4x2 / P100)**.
-   * Set `GIT_BRANCH`, `CONFIG_FILE`, and `RUN_TAG` in Cell 1 and click **Run all**.
+4. **GPU Training (One Universal Notebook for Both Colab & Kaggle):**
+   * Push your branch first, then open **`01_supervised_baselines/notebooks/Run_Baseline_Colab_Kaggle.ipynb`** on **Colab (`T4 GPU`)** or **Kaggle (`T4 x2` / `P100` + Internet ON)**.
+   * Set **`MODEL_NAME`** (e.g. `"transunet"`, `"unetpp"`, `"swinunet"`) and `GIT_BRANCH` in Cell 1 and click **Run All** (or **Save & Run All** on Kaggle so it keeps running even if you close your laptop!).
    * **Colab Dataset Shortcut Setup (One-Time, 0 GB downloaded to Windows):** Open Pragyan's shared `Datasets` folder (`1_FDFRWmR_3pv5XBvendQFrw94Jy_A35o`) $\rightarrow$ click **Organize / Add shortcut to Drive** $\rightarrow$ save directly inside **`MyDrive`** (so `/content/drive/MyDrive/Datasets/BCSS/bcss_patches_512.zip` and `/content/drive/MyDrive/Datasets/BCSS_Model_Runs/` resolve cleanly; each model writes to its own `<run_tag>` subfolder).
-   * **Kaggle Setup:** Upload `bcss_patches_512.zip` once as a private Kaggle Dataset (`bcss-patches-512`) and attach it via **Add Input** in your Kaggle notebook for instant loading (30 hrs/week free GPU!).
+   * **Kaggle Dataset Setup (One-Time, Pure Data Only):** Run `notebooks/Push_Drive_To_Kaggle.ipynb` once on Colab free CPU to create your immutable `bcss-patches-512` Kaggle Dataset, then attach it via **+ Add Input** on every future Kaggle notebook run. *(To resume an interrupted Kaggle run, attach your previous Notebook Output via **+ Add Input -> Notebook Output**.)*
 5. **Commit Lightweight Results Back to GitHub:**
    * Download `<model>_results_for_github.zip` from Colab/Kaggle and extract into `01_supervised_baselines/outputs/<run_tag>/` (`*_history.csv`, `*_test_metrics.json`, `*_test_predictions.png` — **NEVER commit `*.pt` weights!**).
    * Log the run in `.memory/ITERATIONS.md`, run `python 01_supervised_baselines/compare_models.py`, verify `pytest`, rebase/merge with `origin/main`, and push!
