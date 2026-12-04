@@ -27,7 +27,8 @@ This file provides a living snapshot of the thesis research architecture, active
 ## 3. Active Learning & Implementation Milestones
 * **Stage 01 — U-Net Baseline (`01_supervised_baselines/`):** Completed (`[CYCLE-01]`: Test `mDice = 0.7798`, `mIoU = 0.6464`).
 * **Stage 01 — DeepLabV3 (`01_supervised_baselines/models/deeplabv3.py`):** Completed (`[CYCLE-02]`: Test `mDice = 0.7689`, `mIoU = 0.6353`; best on Tumor/Necrosis/Lymphocytes).
-* **Next Baselines (`01_supervised_baselines/models/`):** `TransUNet`, `UNet++`, `ResUNet`, and `Swin-UNet`.
+* **Stage 01 — TransUNet (`01_supervised_baselines/models/transunet.py`):** Pure PyTorch CNN-ViT hybrid implemented & unit-tested; ready for Colab/Kaggle training (`configs/bcss_transunet.yaml`).
+* **Active / Planned Baselines (`01_supervised_baselines/models/`):** `ResUNet` (in progress on `ishuvi/resunet`), `UNet++`, and `Swin-UNet`.
 * **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---
