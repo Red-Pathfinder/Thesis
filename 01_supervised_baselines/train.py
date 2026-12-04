@@ -33,6 +33,7 @@ def train_one_epoch(
     scaler: torch.amp.GradScaler | None,
     use_amp: bool,
     grad_accum_steps: int = 1,
+    grad_clip_norm: float | None = None,
 ) -> dict[str, float]:
     """Run one training epoch with optional gradient accumulation and return mean losses."""
     model.train()
@@ -61,9 +62,14 @@ def train_one_epoch(
         is_step = (batch_idx % accum == 0) or (batch_idx == num_batches)
         if is_step:
             if scaler is not None and use_amp:
+                if grad_clip_norm is not None:
+                    scaler.unscale_(optimizer)
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
                 scaler.step(optimizer)
                 scaler.update()
             else:
+                if grad_clip_norm is not None:
+                    torch.nn.utils.clip_grad_norm_(model.parameters(), grad_clip_norm)
                 optimizer.step()
             optimizer.zero_grad(set_to_none=True)
 
@@ -159,7 +165,21 @@ def run_training(
         lr=float(train_cfg["learning_rate"]),
         weight_decay=float(train_cfg.get("weight_decay", 1e-4)),
     )
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs))
+    warmup_epochs = int(train_cfg.get("warmup_epochs", 0))
+    grad_clip_raw = train_cfg.get("grad_clip_norm")
+    grad_clip_norm = float(grad_clip_raw) if grad_clip_raw is not None else None
+    if warmup_epochs > 0 and epochs > warmup_epochs:
+        warmup = torch.optim.lr_scheduler.LinearLR(
+            optimizer, start_factor=0.2, total_iters=warmup_epochs
+        )
+        cosine = torch.optim.lr_scheduler.CosineAnnealingLR(
+            optimizer, T_max=max(1, epochs - warmup_epochs)
+        )
+        scheduler: torch.optim.lr_scheduler.LRScheduler = torch.optim.lr_scheduler.SequentialLR(
+            optimizer, schedulers=[warmup, cosine], milestones=[warmup_epochs]
+        )
+    else:
+        scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(1, epochs))
 
     use_amp = bool(train_cfg.get("amp", True)) and device.type == "cuda"
     scaler = torch.amp.GradScaler("cuda") if use_amp else None
@@ -201,6 +221,7 @@ def run_training(
             scaler,
             use_amp,
             grad_accum_steps=grad_accum_steps,
+            grad_clip_norm=grad_clip_norm,
         )
         val_metrics, _ = evaluate_split(
             model=model,

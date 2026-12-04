@@ -6,17 +6,19 @@ import torch.nn as nn
 
 from .deeplabv3 import DeepLabV3
 from .resunet import ResUNet
+from .transunet import TransUNet
 from .unet import UNet
 
 MODEL_REGISTRY: dict[str, type[nn.Module]] = {
     "unet": UNet,
     "deeplabv3": DeepLabV3,
     "resunet": ResUNet,
+    "transunet": TransUNet,
 }
 
 
 def build_model(name: str, **kwargs: object) -> nn.Module:
-    """Instantiate a pure PyTorch segmentation model by name from MODEL_REGISTRY."""
+    """Instantiate a registered pure PyTorch model."""
     key = name.lower().strip()
     if key in MODEL_REGISTRY:
         return MODEL_REGISTRY[key](**kwargs)
@@ -42,6 +44,7 @@ __all__ = [
     "DeepLabV3",
     "MODEL_REGISTRY",
     "ResUNet",
+    "TransUNet",
     "UNet",
     "build_model",
     "build_model_from_config",

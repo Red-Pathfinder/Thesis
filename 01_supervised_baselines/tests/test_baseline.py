@@ -91,6 +91,29 @@ def test_resunet_shapes_odd_sizes_and_gradients() -> None:
     assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
 
 
+def test_transunet_shapes_odd_sizes_and_config() -> None:
+    model = build_model(
+        "transunet",
+        in_channels=3,
+        num_classes=5,
+        base_channels=16,
+        embed_dim=64,
+        num_layers=2,
+        num_heads=4,
+        base_grid_size=8,
+    )
+    for hw in [(256, 256), (130, 134)]:
+        x = torch.randn(2, 3, hw[0], hw[1])
+        out = model(x)
+        assert out.shape == (2, 5, hw[0], hw[1])
+    out.sum().backward()
+
+    with open(BASELINE_ROOT / "configs" / "bcss_transunet.yaml") as f:
+        cfg = yaml.safe_load(f)
+    full_model = build_model_from_config(cfg["model"])
+    assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
+
+
 def test_losses_handle_ignore_index_and_gradients() -> None:
     logits = torch.randn(2, 5, 32, 32, requires_grad=True)
     targets = torch.randint(0, 5, (2, 32, 32))
