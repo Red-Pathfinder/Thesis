@@ -27,7 +27,7 @@ To ensure **100% apples-to-apples comparisons** across every collaborator and ar
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :--- |
 | **U-Net** (`unet`) | `0.7798` | `0.6464` | `0.8823` | `0.8277` | `0.7725` | `0.7836` | `0.6328` | Done (`[CYCLE-01]`) |
 | **DeepLabV3** (`deeplabv3`) | `0.7689` | `0.6353` | `0.8846` | `0.8222` | `0.7728` | `0.7885` | `0.5766` | Done (`[CYCLE-02]`) |
-| **TransUNet** (`transunet`) | — | — | — | — | — | — | — | Ready to Train (`bcss_transunet.yaml`) |
+| **TransUNet** (`transunet`) | `0.7748` | `0.6425` | `0.8849` | `0.8223` | `0.7675` | `0.8095` | `0.5897` | Done (`[CYCLE-04]`) |
 | `UNet++` | — | — | — | — | — | — | — | Planned |
 | **ResUNet** (`resunet`) | `0.7644` | `0.6257` | `0.8758` | `0.8178` | `0.7591` | `0.7372` | `0.6323` | Done (`[CYCLE-03]`) |
 | `Swin-UNet` | — | — | — | — | — | — | — | Planned |
