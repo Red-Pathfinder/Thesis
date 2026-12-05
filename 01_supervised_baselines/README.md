@@ -30,7 +30,7 @@ To ensure **100% apples-to-apples comparisons** across every collaborator and ar
 | **TransUNet** (`transunet`) | `0.7748` | `0.6425` | `0.8849` | `0.8223` | `0.7675` | `0.8095` | `0.5897` | Done (`[CYCLE-04]`) |
 | `UNet++` | — | — | — | — | — | — | — | Planned |
 | **ResUNet** (`resunet`) | `0.7644` | `0.6257` | `0.8758` | `0.8178` | `0.7591` | `0.7372` | `0.6323` | Done (`[CYCLE-03]`) |
-| `Swin-UNet` | — | — | — | — | — | — | — | Planned |
+| **Swin-UNet** (`swinunet`) | — | — | — | — | — | — | — | Ready to Train (`bcss_swinunet.yaml`) |
 
 ---
 

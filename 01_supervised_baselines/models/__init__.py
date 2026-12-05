@@ -6,6 +6,7 @@ import torch.nn as nn
 
 from .deeplabv3 import DeepLabV3
 from .resunet import ResUNet
+from .swinunet import SwinUNet
 from .transunet import TransUNet
 from .unet import UNet
 
@@ -13,6 +14,7 @@ MODEL_REGISTRY: dict[str, type[nn.Module]] = {
     "unet": UNet,
     "deeplabv3": DeepLabV3,
     "resunet": ResUNet,
+    "swinunet": SwinUNet,
     "transunet": TransUNet,
 }
 
@@ -44,6 +46,7 @@ __all__ = [
     "DeepLabV3",
     "MODEL_REGISTRY",
     "ResUNet",
+    "SwinUNet",
     "TransUNet",
     "UNet",
     "build_model",

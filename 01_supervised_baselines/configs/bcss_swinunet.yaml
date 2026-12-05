@@ -1,0 +1,59 @@
+# Configuration for 5-Class Fully Supervised BCSS Segmentation (Swin-UNet Baseline)
+
+experiment:
+  name: "bcss_swinunet_baseline"
+  seed: 42
+  output_dir: "outputs/swinunet_bcss"
+
+data:
+  # Canonical BCSS 512x512 patches (unzipped from shared bcss_patches_512.zip)
+  raw_dir: "/content/data/bcss_raw"
+  patches_dir: "/content/data/bcss_patches_512"
+  manifest_path: "/content/data/bcss_patches_512/patch_manifest.csv"
+
+  patch_size: 512
+  stride: 512
+  max_ignore_ratio: 0.50
+  min_foreground_ratio: 0.02
+
+  num_classes: 5
+  ignore_index: 255
+  class_names:
+    - "Background/Other"
+    - "Tumor"
+    - "Stroma"
+    - "Lymphocytes"
+    - "Necrosis"
+
+  test_tss_codes: ["OL", "LL", "E2", "EW", "GM", "S3"]
+  val_patient_fraction: 0.20
+
+model:
+  name: "swinunet"
+  in_channels: 3
+  num_classes: 5
+  patch_size: 4
+  embed_dim: 96
+  depths: [2, 2, 2, 2]
+  decoder_depths: [2, 2, 2]
+  num_heads: [3, 6, 12, 24]
+  window_size: 8
+  mlp_ratio: 4.0
+  dropout: 0.1
+  attn_dropout: 0.0
+
+training:
+  epochs: 15
+  early_stopping_patience: 5
+  batch_size: 4
+  grad_accum_steps: 4          # Effective batch size = 16, safe for 16 GB T4 / P100
+  num_workers: 2
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-4
+  warmup_epochs: 1             # Short warmup stabilizes shifted-window attention in epoch 1
+  grad_clip_norm: 1.0
+  amp: true
+  loss:
+    ce_weight: 0.5
+    dice_weight: 0.5
+  save_visuals_count: 5

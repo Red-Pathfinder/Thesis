@@ -114,6 +114,37 @@ def test_transunet_shapes_odd_sizes_and_config() -> None:
     assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
 
 
+def test_swinunet_shapes_odd_sizes_and_config() -> None:
+    model = build_model(
+        "swinunet",
+        in_channels=3,
+        num_classes=5,
+        embed_dim=24,
+        depths=[2, 2, 2, 2],
+        decoder_depths=[2, 2, 2],
+        num_heads=[2, 4, 8, 12],
+        window_size=4,
+        dropout=0.1,
+    )
+    model.train()
+    for hw in [(128, 128), (130, 135)]:
+        x = torch.randn(2, 3, hw[0], hw[1])
+        out = model(x)
+        assert out.shape == (2, 5, hw[0], hw[1])
+
+    model.zero_grad(set_to_none=True)
+    loss = model(torch.randn(2, 3, 96, 96)).sum()
+    loss.backward()
+    grad_norms = [p.grad.abs().sum().item() for p in model.parameters() if p.grad is not None]
+    assert len(grad_norms) > 0 and all(torch.isfinite(torch.tensor(g)) for g in grad_norms)
+
+    with open(BASELINE_ROOT / "configs" / "bcss_swinunet.yaml") as f:
+        cfg = yaml.safe_load(f)
+    full_model = build_model_from_config(cfg["model"])
+    assert full_model(torch.randn(1, 3, 64, 64)).shape == (1, 5, 64, 64)
+    assert full_model(torch.randn(1, 3, 128, 128)).shape == (1, 5, 128, 128)
+
+
 def test_losses_handle_ignore_index_and_gradients() -> None:
     logits = torch.randn(2, 5, 32, 32, requires_grad=True)
     targets = torch.randint(0, 5, (2, 32, 32))
