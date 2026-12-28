@@ -21,7 +21,7 @@ if str(_BASELINE_ROOT) not in sys.path:
 from datasets.bcss_dataset import BCSSPatchDataset
 from losses_metrics import CombinedSegmentationLoss, SegmentationMeter
 from models import build_model_from_config
-from utils import get_device, save_prediction_grid, set_seed
+from utils import get_device, save_prediction_grid, select_representative_indices, set_seed
 
 
 @torch.no_grad()
@@ -35,7 +35,7 @@ def evaluate_split(
     ignore_index: int = 255,
     max_visual_samples: int = 0,
 ) -> tuple[dict[str, object], list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]]]:
-    """Run full-split evaluation accumulating global confusion matrix and optional visual panels."""
+    """Run full-split evaluation accumulating global confusion matrix and representative visual panels."""
     model.eval()
     meter = SegmentationMeter(
         num_classes=num_classes,
@@ -43,11 +43,23 @@ def evaluate_split(
         ignore_index=ignore_index,
     )
 
+    # Pick clean zero-ignore multi-class interior patches instead of raw indices 0..4
+    target_order: list[int] = []
+    target_set: set[int] = set()
+    if max_visual_samples > 0:
+        ds = getattr(loader, "dataset", None)
+        records = getattr(ds, "records", None) if ds is not None else None
+        if records:
+            target_order = select_representative_indices(records, n=max_visual_samples)
+            target_set = set(target_order)
+
     total_loss = 0.0
     total_ce = 0.0
     total_dice = 0.0
     num_batches = 0
-    visual_samples: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = []
+    captured: dict[int, tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = {}
+    fallback_samples: list[tuple[torch.Tensor, torch.Tensor, torch.Tensor]] = []
+    seen = 0
 
     for images, masks in loader:
         images = images.to(device, non_blocking=True)
@@ -62,12 +74,26 @@ def evaluate_split(
         total_dice += loss_parts["dice"]
         num_batches += 1
 
-        if len(visual_samples) < max_visual_samples:
+        bs = images.size(0)
+        if target_set:
+            batch_hits = [i for i in range(bs) if (seen + i) in target_set]
+            if batch_hits:
+                preds = torch.argmax(logits, dim=1)
+                for i in batch_hits:
+                    captured[seen + i] = (images[i].cpu(), masks[i].cpu(), preds[i].cpu())
+        elif len(fallback_samples) < max_visual_samples:
             preds = torch.argmax(logits, dim=1)
-            for idx in range(images.size(0)):
-                if len(visual_samples) >= max_visual_samples:
+            for i in range(bs):
+                if len(fallback_samples) >= max_visual_samples:
                     break
-                visual_samples.append((images[idx].cpu(), masks[idx].cpu(), preds[idx].cpu()))
+                fallback_samples.append((images[i].cpu(), masks[i].cpu(), preds[i].cpu()))
+        seen += bs
+
+    visual_samples = (
+        [captured[idx] for idx in target_order if idx in captured]
+        if target_order
+        else fallback_samples
+    )
 
     metrics = meter.compute()
     denom = max(1, num_batches)

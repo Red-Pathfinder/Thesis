@@ -24,6 +24,7 @@ from compare_models import save_comparison_outputs
 from losses_metrics import CombinedSegmentationLoss, SegmentationMeter, SoftDiceLoss
 from models import build_model, build_model_from_config
 from train import run_training
+from utils import select_representative_indices
 import yaml
 
 
@@ -238,3 +239,14 @@ def test_patient_split_and_end_to_end_training_smoke(tmp_path: Path) -> None:
     # Verify compare_models aggregates outputs into CSV + PNG
     csv_path, png_path = save_comparison_outputs(tmp_path / "out")
     assert csv_path.exists() and png_path.exists()
+
+
+def test_select_representative_indices_prefers_clean_diverse_patients() -> None:
+    records = [
+        {"patient_id": "P1", "ignore_ratio": "0.40", "c0_ratio": "0.0", "c1_ratio": "0.6", "c2_ratio": "0.0", "c3_ratio": "0.0", "c4_ratio": "0.0"},
+        {"patient_id": "P2", "ignore_ratio": "0.0", "c0_ratio": "0.2", "c1_ratio": "0.3", "c2_ratio": "0.2", "c3_ratio": "0.2", "c4_ratio": "0.1"},
+        {"patient_id": "P3", "ignore_ratio": "0.0", "c0_ratio": "0.1", "c1_ratio": "0.4", "c2_ratio": "0.3", "c3_ratio": "0.0", "c4_ratio": "0.2"},
+        {"patient_id": "P2", "ignore_ratio": "0.0", "c0_ratio": "0.1", "c1_ratio": "0.2", "c2_ratio": "0.2", "c3_ratio": "0.3", "c4_ratio": "0.2"},
+    ]
+    picked = select_representative_indices(records, n=2)
+    assert picked == [1, 2]  # skips ignore_ratio=0.40 and picks 2 distinct patients
