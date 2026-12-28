@@ -8,6 +8,7 @@ graph TD
     DEC001 --> DEC003["DEC-003: Patient-Stratified Data Lineage Contract"]
     DEC001 --> DEC004["DEC-004: Socratic Guided Learning & 4-Phase Curriculum"]
     DEC001 --> DEC005["DEC-005: Isolated 01_supervised_baselines & Amgad-2019 Test Split"]
+    DEC001 --> DEC006["DEC-006: Phase 2 Exact Reproduction of DFA on BCSS, BDSA & CRAG"]
     DEC001 -.-> REJ001["REJECTED: Jumping directly to WSSS/SSHR without fully supervised baseline"]
     DEC002 -.-> REJ002["REJECTED: Purely local GPU training (memory & compute bottleneck)"]
     DEC004 -.-> REJ003["REJECTED: End-to-end AI code generation (zero student mastery)"]
@@ -97,3 +98,20 @@ graph TD
 * **Rejected Alternatives:**
   - *Training fully supervised U-Net on BCSS-WSSS train split:* Lacks pixel-level masks for training patches.
   - *Mixing Stage 1 baseline scripts into root `src/`:* Creates path coupling before `02_wsss_sshr/`.
+
+---
+
+### [DEC-006] Phase 2: Deep Comprehension & Exact Reproduction of DFA (SAM-Path + Dynamic Focal Attention)
+* **Date:** 2026-12-28
+* **Status:** Accepted (Supersedes: None | Depends On: DEC-001, DEC-005)
+* **Context:** Following the 2026-12-15 supervisory meeting (Dr. Partha Pratim Sarangi and Dr. Deepak Ranjan Nayak; notes saved in `Meeting Notes/Meeting_Notes_2026-12-15.webloc`), the committee reviewed Stage 1 baselines alongside the Dynamic Focal Attention (DFA) paper (`manuscript/chapters/6050_paper.pdf`; official repository `https://github.com/lakmali240/DFA-Imbalance`). They aligned on reproducing the paper's exact architecture and experimental setup across all three benchmarks before introducing modifications.
+* **Decision:**
+  - Deeply study every architectural, mathematical, and implementation nuance of DFA (`SAM-Path` decoder, class-wise softmax attention bias, CFFA/HCFA/DFA progression, warm-start centered log-frequency prior, self-gating gradient, and loss weighting).
+  - Reproduce all five configurations (`Base w/o FL`, `Base w/ FL`, `CFFA`, `HCFA`, `DFA`) on `BCSS`, `BDSA`, and `CRAG`, matching the base paper's exact architecture, resolution, epochs, learning rate, and optimizer.
+  - Track two additional Dec 15 meeting action items: (1) rectify the Stage 1 U-Net implementation (`ConvTranspose2d` instead of bilinear upsampling, plus verifying final layer activation and channel outputs), and (2) inspect SAM-Path's feature dimension reduction module (`R`) after concatenation to verify feature retention.
+* **Why This Over Alternatives (Rationale):**
+  - Exact reproduction establishes a verified empirical baseline on `BCSS`, `BDSA`, and `CRAG` and ensures deep comprehension of the codebase before attempting boundary-refinement or false-positive reductions.
+* **Rejected Alternatives:**
+  - *Modifying DFA or combining it with SSHR before baseline reproduction:* Risks confounding architectural bugs with proposed improvements and breaks apples-to-apples comparison against Table 1 of `6050_paper.pdf`.
+* **Consequences / Invariants:**
+  - Reproduction runs must match the paper's dataset splits (official train/test + 20% train holdout for validation), resolutions (`1024²` BCSS/BDSA, `1536²` CRAG), epochs (`30/20/60`), `AdamW` (`η=1e-4`, `η_b=1e-2`, cosine annealing), and batch size `4`.

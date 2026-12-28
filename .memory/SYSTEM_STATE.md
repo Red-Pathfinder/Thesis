@@ -30,6 +30,8 @@ This file provides a living snapshot of the thesis research architecture, active
 * **Stage 01 — ResUNet (`01_supervised_baselines/models/resunet.py`):** Completed (`[CYCLE-03]`: Test `mDice = 0.7644`, `mIoU = 0.6257`; matched U-Net on `Bg/Other = 0.6323`).
 * **Stage 01 — TransUNet (`01_supervised_baselines/models/transunet.py`):** Completed (`[CYCLE-04]`: Test `mDice = 0.7748`, `mIoU = 0.6425`; #1 on Tumor `0.8849` & Necrosis `0.8095`).
 * **Next Baselines (`01_supervised_baselines/models/`):** `UNet++` and `Swin-UNet`.
+* **Stage 01 — Rectification Action Item (Dec 15 Meeting):** Replace bilinear upsampling with `ConvTranspose2d` in U-Net and verify final layer activation / channel outputs.
+* **Phase 2 — DFA Paper Comprehension & Exact Reproduction (Active):** Deeply study `manuscript/chapters/6050_paper.pdf` and reproduce all 5 configurations (`Base w/o FL`, `Base w/ FL`, `CFFA`, `HCFA`, `DFA`) from `https://github.com/lakmali240/DFA-Imbalance` across `BCSS`, `BDSA`, and `CRAG` with exact paper hyperparameters; audit SAM-Path's feature dimension reduction module (`R`) after concatenation (`[DEC-006]`).
 * **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---
