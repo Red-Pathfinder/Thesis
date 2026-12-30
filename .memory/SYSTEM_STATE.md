@@ -31,7 +31,7 @@ This file provides a living snapshot of the thesis research architecture, active
 * **Stage 01 — TransUNet (`01_supervised_baselines/models/transunet.py`):** Completed (`[CYCLE-04]`: Test `mDice = 0.7748`, `mIoU = 0.6425`; #1 on Tumor `0.8849` & Necrosis `0.8095`).
 * **Next Baselines (`01_supervised_baselines/models/`):** `UNet++` and `Swin-UNet`.
 * **Stage 01 — Rectification Action Item (Dec 15 Meeting):** Replace bilinear upsampling with `ConvTranspose2d` in U-Net and verify final layer activation / channel outputs.
-* **Phase 2 — DFA Paper Comprehension & Exact Reproduction (Active):** Deeply study `manuscript/chapters/6050_paper.pdf` and reproduce all 5 configurations (`Base w/o FL`, `Base w/ FL`, `CFFA`, `HCFA`, `DFA`) from `https://github.com/lakmali240/DFA-Imbalance` across `BCSS`, `BDSA`, and `CRAG` with exact paper hyperparameters; audit SAM-Path's feature dimension reduction module (`R`) after concatenation (`[DEC-006]`).
+* **Phase 2 — DFA Paper Reproduction (CRAG Suite Ready):** `02_dfa_reproduction/` built and unit-tested (`11/11` passing) against Paper Sec. 3.1 for all 5 CRAG configurations (`crag_base_no_fl`, `crag_base_fl`, `crag_cffa`, `crag_hcfa`, `crag_dfa`) on Google Colab A100; BDSA deferred (private) and Ishuvi handling BCSS (`[DEC-006]`, `[DEC-007]`). Awaiting CRAG upload to `MyDrive/Datasets/DFA_Reproduction/CRAG` and Colab A100 runs.
 * **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---
@@ -39,6 +39,8 @@ This file provides a living snapshot of the thesis research architecture, active
 ## 4. Directory Layout & Roles
 * `01_supervised_baselines/`: Self-contained 1st-meeting fully supervised BCSS baselines in pure PyTorch (`U-Net`, then `TransUNet`, `UNet++`, `ResUNet`, `Swin-UNet`, `DeepLabV3`).
   - `configs/`, `data_prep/`, `datasets/`, `models/`, `losses_metrics/`, `notebooks/`, `outputs/`.
+* `02_dfa_reproduction/`: Self-contained Phase 2 exact DFA reproduction suite for CRAG (Colab A100), vendoring `lakmali240/DFA-Imbalance` (`392f7e5`) core modules with fixed data/eval/checkpointing pipeline.
+  - `configs/`, `data_prep/`, `datasets/`, `dataset_cfg/`, `network/`, `segment_anything/`, `notebooks/`, `tests/`.
 * `02_wsss_sshr/`: Reserved for the main thesis experiment (`SSHR` + `DFA-Imbalance`), completely decoupled from `01_supervised_baselines/`.
 * `data/`: Gitignored local scratch/sample storage (`data/raw/`, `data/patches/`). Full dataset lives on Google Drive (`MyDrive/Datasets/BCSS/`) and is unzipped to `/content/data/` in Colab.
 * `manuscript/`: Overleaf/LaTeX chapters and reference PDFs (`3170_paper.pdf`, `6050_paper.pdf`).

@@ -9,6 +9,7 @@ graph TD
     DEC001 --> DEC004["DEC-004: Socratic Guided Learning & 4-Phase Curriculum"]
     DEC001 --> DEC005["DEC-005: Isolated 01_supervised_baselines & Amgad-2019 Test Split"]
     DEC001 --> DEC006["DEC-006: Phase 2 Exact Reproduction of DFA on BCSS, BDSA & CRAG"]
+    DEC006 --> DEC007["DEC-007: CRAG-First Reproduction Suite in 02_dfa_reproduction/ (Colab A100)"]
     DEC001 -.-> REJ001["REJECTED: Jumping directly to WSSS/SSHR without fully supervised baseline"]
     DEC002 -.-> REJ002["REJECTED: Purely local GPU training (memory & compute bottleneck)"]
     DEC004 -.-> REJ003["REJECTED: End-to-end AI code generation (zero student mastery)"]
@@ -115,3 +116,17 @@ graph TD
   - *Modifying DFA or combining it with SSHR before baseline reproduction:* Risks confounding architectural bugs with proposed improvements and breaks apples-to-apples comparison against Table 1 of `6050_paper.pdf`.
 * **Consequences / Invariants:**
   - Reproduction runs must match the paper's dataset splits (official train/test + 20% train holdout for validation), resolutions (`1024²` BCSS/BDSA, `1536²` CRAG), epochs (`30/20/60`), `AdamW` (`η=1e-4`, `η_b=1e-2`, cosine annealing), and batch size `4`.
+
+---
+
+### [DEC-007] Phase 2 CRAG-First Exact Reproduction Suite (`02_dfa_reproduction/`, Colab A100)
+* **Date:** 2026-12-30
+* **Status:** Accepted (Supersedes: None | Depends On: DEC-006)
+* **Context:** Inspection of `lakmali240/DFA-Imbalance` (`392f7e5`) revealed that BDSA is private (not distributed due to DUAs/MTAs), while Ishuvi is running BCSS in parallel. Meanwhile, the upstream repo contained critical pipeline bugs (`BCSSImageMaskDataset` wiping CRAG integer masks, no `ModelCheckpoint`, phantom `num_classes+1` metric class, `ignored_classes_metric: 1` masking out Non-gland) and config discrepancies relative to Paper Sec. 3.1.
+* **Decision:**
+  - Defer BDSA and build a self-contained CRAG reproduction suite under `02_dfa_reproduction/` targeting Google Colab A100 (`batch_size=4, accum=1`, auto-falling back to `2×2` on L4/T4).
+  - Vendor exact upstream `segment_anything/`, `network/`, `losses.py`, and `dataset_cfg/CRAG_cv.csv` (preserving the exact DFA decoder mechanics for faithful first-pass reproduction), while fixing data loading (`CRAGImageMaskDataset`), checkpointing (`ModelCheckpoint` + `last.ckpt`), offline CSV logging, PyTorch ≥ 2.6 `weights_only=False` loading, and exact `{1: Non-gland, 2: Gland}` confusion-matrix evaluation.
+  - Align all 5 configs (`crag_base_no_fl`, `crag_base_fl`, `crag_cffa`, `crag_hcfa`, `crag_dfa`) strictly to Paper Sec. 3.1 (`1536²`, 60 epochs, `cosine`, `gamma=2.0`, `delta_init_scale=0.8`, `use_prior_in_forward=False`, `lambda=1e-4`, `delta_lr_multiplier=100.0`).
+* **Rejected Alternatives:**
+  - *Starting with BDSA:* Dataset is private and unavailable for direct download.
+  - *Running upstream `main_save_best.py` verbatim:* Silently destroys CRAG masks and omits best-checkpoint saving.
