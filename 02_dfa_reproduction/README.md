@@ -45,6 +45,8 @@ Self-contained reproduction suite for **Table 1 (CRAG)** of *Learning Class Diff
 ---
 
 ## Documented Upstream Bugs Fixed (DFA Attention Math Unchanged)
+*(Full meeting-ready comparison table for supervisors: [`SUPERVISOR_NOTES_DIFF_VS_PAPER.md`](SUPERVISOR_NOTES_DIFF_VS_PAPER.md).)*
+
 1. **Mask corruption fixed:** Upstream `main_save_best.py` hardcoded `BCSSImageMaskDataset` (BDSA grayscale remapper), which wiped CRAG/BCSS integer masks to `0`. Replaced with `CRAGImageMaskDataset`.
 2. **Evaluation bug fixed:** Upstream `get_metrics` used `num_classes + 1` (phantom empty class) and `CRAG_DFA.py` set `ignored_classes_metric: 1` (masking out Non-gland). Replaced with exact global confusion-matrix evaluation over classes `{1, 2}`.
 3. **Checkpoint & W&B fixes:** Upstream `main_save_best.py` had no `ModelCheckpoint` and required W&B `log_model=True`. Added `ModelCheckpoint(monitor="val/mDice")` + `last.ckpt` auto-resume + offline `CSVLogger`.

@@ -31,7 +31,7 @@ This file provides a living snapshot of the thesis research architecture, active
 * **Stage 01 — TransUNet (`01_supervised_baselines/models/transunet.py`):** Completed (`[CYCLE-04]`: Test `mDice = 0.7748`, `mIoU = 0.6425`; #1 on Tumor `0.8849` & Necrosis `0.8095`).
 * **Next Baselines (`01_supervised_baselines/models/`):** `UNet++` and `Swin-UNet`.
 * **Stage 01 — Rectification Action Item (Dec 15 Meeting):** Replace bilinear upsampling with `ConvTranspose2d` in U-Net and verify final layer activation / channel outputs.
-* **Phase 2 — DFA Paper Reproduction (CRAG Suite Ready):** `02_dfa_reproduction/` built and unit-tested (`11/11` passing) against Paper Sec. 3.1 for all 5 CRAG configurations (`crag_base_no_fl`, `crag_base_fl`, `crag_cffa`, `crag_hcfa`, `crag_dfa`) on Google Colab A100; BDSA deferred (private) and Ishuvi handling BCSS (`[DEC-006]`, `[DEC-007]`). Awaiting CRAG upload to `MyDrive/Datasets/DFA_Reproduction/CRAG` and Colab A100 runs.
+* **Phase 2 — DFA Paper Reproduction (CRAG Suite Ready & Verified):** `02_dfa_reproduction/` built, hardened (`9a77bb7`, `f8cc7d5`), and unit-tested (`13/13` passing; Stage 1 `8/8` passing) against Paper Sec. 3.1 for all 5 CRAG configurations (`crag_base_no_fl`, `crag_base_fl`, `crag_cffa`, `crag_hcfa`, `crag_dfa`) on Google Colab A100; BDSA deferred (private) and Ishuvi handling BCSS (`[DEC-006]`, `[DEC-007]`). Supervisory diff note saved at `02_dfa_reproduction/SUPERVISOR_NOTES_DIFF_VS_PAPER.md`. Awaiting CRAG upload to `MyDrive/Datasets/` and Colab A100 runs.
 * **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---
