@@ -81,6 +81,24 @@ def test_prepare_crag_mode_a_and_b(tmp_path: Path):
         assert audit_b["prepared_mask_unique_values"] == [0, 1]
         assert audit_b["masks_binarized_from_instances"] == 3
         assert pytest.approx(audit_b["train_pixel_frequencies"]["gland"], abs=1e-4) == 0.75
+
+        # Mode B2: Warwick raw layout using test/ + Annotations/ (plural)
+        src_c = tmp_path / "src_c"
+        for sub in ("train/Images", "train/Annotations", "test/Images", "test/Annotations"):
+            (src_c / sub).mkdir(parents=True)
+        for name in ("train_1", "train_2", "train_3"):
+            cv2.imwrite(str(src_c / "train/Images" / f"{name}.png"), np.full((16, 16, 3), 90, dtype=np.uint8))
+            m = np.zeros((16, 16), dtype=np.uint8)
+            m[:8, :] = 5  # instance ID > 1
+            cv2.imwrite(str(src_c / "train/Annotations" / f"{name}.png"), m)
+        cv2.imwrite(str(src_c / "test/Images" / "test_1.png"), np.full((16, 16, 3), 90, dtype=np.uint8))
+        cv2.imwrite(str(src_c / "test/Annotations" / "test_1.png"), np.zeros((16, 16), dtype=np.uint8))
+
+        out_c = tmp_path / "out_c"
+        audit_c = prepare_crag(src_c, out_c, csv_path=csv_path)
+        assert audit_c["mode"] == "warwick_raw"
+        assert audit_c["prepared_mask_unique_values"] == [0, 1]
+        assert pytest.approx(audit_c["train_pixel_frequencies"]["gland"], abs=1e-4) == 0.5
     finally:
         pc.EXPECTED_SPLIT_COUNTS = orig_counts
 

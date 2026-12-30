@@ -12,6 +12,7 @@ from __future__ import annotations
 import argparse
 import importlib
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -102,6 +103,19 @@ def apply_hcfa_from_metrics(cfg, metrics_json: Path) -> None:
     p2 = round(d_g / denom, 6)
     cfg.focal_attention.class_pixel_frequencies = {0: 0.0, 1: p1, 2: p2}
     print(f"[HCFA] Loaded Stage 1 val Dice from {metrics_json}: Non-gland={d_ng:.4f}, Gland={d_g:.4f} -> p=({p1:.4f}, {p2:.4f})")
+
+
+def resolve_best_checkpoint(ckpt_cb: ModelCheckpoint, ckpt_dir: Path, last_ckpt: Path) -> str:
+    """Resolve the best checkpoint path even when resuming after training already ended."""
+    if ckpt_cb.best_model_path and Path(ckpt_cb.best_model_path).exists():
+        return ckpt_cb.best_model_path
+    candidates = list(ckpt_dir.glob("best-*.ckpt"))
+    if candidates:
+        def _score(p: Path):
+            m = re.search(r"mdice([0-9]*\.?[0-9]+)", p.stem)
+            return (float(m.group(1)) if m else -1.0, p.stat().st_mtime)
+        return str(max(candidates, key=_score))
+    return str(last_ckpt)
 
 
 def main() -> None:
@@ -203,25 +217,31 @@ def main() -> None:
         warmup_steps=int(cfg.opt.warmup_steps),
         delta_lr_multiplier=float(cfg.loss.get("delta_lr_multiplier", 100.0)),
         bias_l2_lambda=float(cfg.loss.get("bias_l2_lambda", 1e-4)),
-        out_dir=str(out_dir),
+        out_dir=None if args.smoke_test else str(out_dir),
     )
 
-    if args.use_wandb:
-        from pytorch_lightning.loggers import WandbLogger
-        logger = WandbLogger(project=args.wandb_project, name=run_tag, save_dir=str(out_dir), log_model=False)
+    if args.smoke_test:
+        logger = False
+        callbacks = []
+        enable_checkpointing = False
     else:
-        logger = CSVLogger(save_dir=str(out_dir), name="pl_logs")
-
-    ckpt_cb = ModelCheckpoint(
-        dirpath=str(ckpt_dir),
-        filename="best-ep{epoch:02d}-mdice{val_mDice:.4f}",
-        monitor="val_mDice",
-        mode="max",
-        save_top_k=1,
-        save_last=True,
-        auto_insert_metric_name=False,
-    )
-    lr_cb = LearningRateMonitor(logging_interval="epoch")
+        if args.use_wandb:
+            from pytorch_lightning.loggers import WandbLogger
+            logger = WandbLogger(project=args.wandb_project, name=run_tag, save_dir=str(out_dir), log_model=False)
+        else:
+            logger = CSVLogger(save_dir=str(out_dir), name="pl_logs")
+        ckpt_cb = ModelCheckpoint(
+            dirpath=str(ckpt_dir),
+            filename="best-ep{epoch:02d}-mdice{val_mDice:.4f}",
+            monitor="val_mDice",
+            mode="max",
+            save_top_k=1,
+            save_last=True,
+            auto_insert_metric_name=False,
+        )
+        lr_cb = LearningRateMonitor(logging_interval="epoch")
+        callbacks = [ckpt_cb, lr_cb]
+        enable_checkpointing = True
 
     trainer = Trainer(
         default_root_dir=str(out_dir),
@@ -231,7 +251,8 @@ def main() -> None:
         max_epochs=1 if args.smoke_test else int(cfg.opt.num_epochs),
         precision=str(cfg.opt.precision),
         accumulate_grad_batches=int(cfg.accumulate_grad_batches),
-        callbacks=[ckpt_cb, lr_cb],
+        callbacks=callbacks,
+        enable_checkpointing=enable_checkpointing,
         log_every_n_steps=10,
         num_sanity_val_steps=0,
         fast_dev_run=2 if args.smoke_test else False,
@@ -253,7 +274,7 @@ def main() -> None:
             print("[Smoke Test] Passed on CPU!")
         return
 
-    best_path = ckpt_cb.best_model_path or str(last_ckpt)
+    best_path = resolve_best_checkpoint(ckpt_cb, ckpt_dir, last_ckpt)
     print(f"\n[Eval] Loading best checkpoint: {best_path}")
     best_mod = SamSegCRAG.load_from_checkpoint(best_path, cfg=cfg, sam_model=sam_model, strict=False)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

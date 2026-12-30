@@ -89,7 +89,9 @@ def _write_binary_mask(src: Path, dst: Path) -> Tuple[int, int]:
 def _detect_mode(src_dir: Path) -> str:
     if (src_dir / "img").is_dir() and (src_dir / "mask").is_dir():
         return "preprocessed"
-    if (src_dir / "train").is_dir() and (src_dir / "valid").is_dir():
+    if (src_dir / "train").is_dir() and (
+        (src_dir / "valid").is_dir() or (src_dir / "test").is_dir() or (src_dir / "val").is_dir()
+    ):
         return "warwick_raw"
     # Check one directory level deeper (common after unzipping).
     subdirs = [d for d in src_dir.iterdir() if d.is_dir() and not d.name.startswith("__")]
@@ -97,14 +99,16 @@ def _detect_mode(src_dir: Path) -> str:
         return _detect_mode(subdirs[0])
     raise FileNotFoundError(
         f"Could not detect CRAG layout in {src_dir}. Expected either "
-        "img/+mask/ (SAM-Path) or train/+valid/ (Warwick CRAG)."
+        "img/+mask/ (SAM-Path) or train/+(test|valid)/ (Warwick CRAG)."
     )
 
 
 def _resolve_root(src_dir: Path) -> Path:
     if (src_dir / "img").is_dir() and (src_dir / "mask").is_dir():
         return src_dir
-    if (src_dir / "train").is_dir() and (src_dir / "valid").is_dir():
+    if (src_dir / "train").is_dir() and (
+        (src_dir / "valid").is_dir() or (src_dir / "test").is_dir() or (src_dir / "val").is_dir()
+    ):
         return src_dir
     subdirs = [d for d in src_dir.iterdir() if d.is_dir() and not d.name.startswith("__")]
     if len(subdirs) == 1:
@@ -157,21 +161,22 @@ def prepare_crag(
                 binarized_count += 1
             raw_max_seen = max(raw_max_seen, rmax)
     elif mode == "warwick_raw":
+        eval_split_dir = _find_subdir(src_root, ("test", "valid", "val"))
+        mask_candidates = (
+            "Annotations", "Annotation", "Annotation_png",
+            "annotations", "annotation", "Masks", "masks", "mask",
+        )
         train_img_dir = _find_subdir(src_root / "train", ("Images", "images", "img"))
-        train_mask_dir = _find_subdir(
-            src_root / "train", ("Annotation", "Annotation_png", "annotation", "Masks", "masks", "mask")
-        )
-        valid_img_dir = _find_subdir(src_root / "valid", ("Images", "images", "img"))
-        valid_mask_dir = _find_subdir(
-            src_root / "valid", ("Annotation", "Annotation_png", "annotation", "Masks", "masks", "mask")
-        )
+        train_mask_dir = _find_subdir(src_root / "train", mask_candidates)
+        eval_img_dir = _find_subdir(eval_split_dir, ("Images", "images", "img"))
+        eval_mask_dir = _find_subdir(eval_split_dir, mask_candidates)
         for img_id in df["img_id"]:
             if img_id.startswith("train_"):
                 src_img = _find_by_stem(train_img_dir, img_id)
                 src_mask = _find_by_stem(train_mask_dir, img_id)
             elif img_id.startswith("test_"):
-                src_img = _find_by_stem(valid_img_dir, img_id)
-                src_mask = _find_by_stem(valid_mask_dir, img_id)
+                src_img = _find_by_stem(eval_img_dir, img_id)
+                src_mask = _find_by_stem(eval_mask_dir, img_id)
             else:
                 raise ValueError(f"Unexpected CRAG img_id prefix: {img_id}")
             _copy_or_link_img(src_img, out_img_dir / f"{img_id}.png")
