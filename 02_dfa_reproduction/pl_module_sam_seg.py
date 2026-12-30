@@ -86,8 +86,8 @@ class SamSegCRAG(LightningModule):
 
     def __init__(
         self,
-        cfg,
         sam_model: nn.Module,
+        cfg=None,
         num_classes: int = 3,
         class_names: Optional[Dict[int, str]] = None,
         focal_cof: float = 0.125,
@@ -104,8 +104,9 @@ class SamSegCRAG(LightningModule):
         out_dir: Optional[str] = None,
     ) -> None:
         super().__init__()
-        self.save_hyperparameters(ignore=["sam_model"])
+        self.save_hyperparameters(ignore=["sam_model", "cfg"])
 
+        self.cfg = cfg
         self.model = sam_model
         self.num_classes = num_classes
         self.class_names = class_names or {0: "Ignored", 1: "Non-gland", 2: "Gland"}
@@ -126,9 +127,9 @@ class SamSegCRAG(LightningModule):
         self._train_loss_n = 0
         self._val_loss_sum = 0.0
         self._val_loss_n = 0
-        self._last_train_metrics: Dict[str, float] = {}
-        self.history_rows: List[dict] = []
-        self.bias_rows: List[dict] = []
+        self._last_val_metrics: Dict[str, float] = {}
+        self.history_rows: List[dict] = self._load_existing_csv("history.csv")
+        self.bias_rows: List[dict] = self._load_existing_csv("bias_history.csv")
 
     def _get_decoder(self):
         for candidate in (
@@ -200,32 +201,41 @@ class SamSegCRAG(LightningModule):
     def on_train_epoch_end(self) -> None:
         metrics = self.train_cm.compute()
         self.train_cm.reset()
-        self._last_train_metrics = {
-            "train_loss": self._train_loss_sum / max(self._train_loss_n, 1),
-            "train_mDice": metrics["mDice"],
-            "train_mIoU": metrics["mIoU"],
-        }
+        train_loss = self._train_loss_sum / max(self._train_loss_n, 1)
         self._train_loss_sum = 0.0
         self._train_loss_n = 0
         self.log("train/mDice", metrics["mDice"], on_step=False, on_epoch=True)
         self.log("train/mIoU", metrics["mIoU"], on_step=False, on_epoch=True)
 
+        epoch = int(self.current_epoch + 1)
+        # In Lightning, on_validation_epoch_end runs BEFORE on_train_epoch_end,
+        # so self._last_val_metrics already holds this epoch's validation results.
+        row = {
+            "epoch": epoch,
+            "train_loss": round(train_loss, 6),
+            "train_mDice": round(metrics["mDice"], 6),
+            "train_mIoU": round(metrics["mIoU"], 6),
+        }
+        row.update(self._last_val_metrics)
+        self._upsert_row(self.history_rows, row)
+        self._flush_csv("history.csv", self.history_rows)
+
         decomp = self._get_bias_decomposition()
         if decomp is not None:
-            row = {"epoch": int(self.current_epoch + 1)}
+            bias_row = {"epoch": epoch}
             tb = decomp.get("total_bias")
             dc = decomp.get("delta_c")
             lp = decomp.get("log_prior")
             for c in range(self.num_classes):
                 cname = self.class_names.get(c, f"c{c}")
                 if tb is not None and c < len(tb):
-                    row[f"b_{cname}"] = round(float(tb[c].item()), 6)
+                    bias_row[f"b_{cname}"] = round(float(tb[c].item()), 6)
                 if dc is not None and c < len(dc):
-                    row[f"delta_{cname}"] = round(float(dc[c].item()), 6)
+                    bias_row[f"delta_{cname}"] = round(float(dc[c].item()), 6)
                     self.log(f"DFA/delta_{cname}", float(dc[c].item()), on_epoch=True)
                 if lp is not None and c < len(lp):
-                    row[f"log_prior_{cname}"] = round(float(lp[c].item()), 6)
-            self.bias_rows.append(row)
+                    bias_row[f"log_prior_{cname}"] = round(float(lp[c].item()), 6)
+            self._upsert_row(self.bias_rows, bias_row)
             self._flush_csv("bias_history.csv", self.bias_rows)
 
     def validation_step(self, batch, batch_idx: int) -> None:
@@ -255,32 +265,62 @@ class SamSegCRAG(LightningModule):
 
         self.log("val/loss", val_loss, on_epoch=True, prog_bar=True)
         self.log("val/mDice", metrics["mDice"], on_epoch=True, prog_bar=True)
+        # Slash-free alias for ModelCheckpoint filenames (avoids creating nested subdirs).
+        self.log("val_mDice", metrics["mDice"], on_epoch=True)
         self.log("val/mIoU", metrics["mIoU"], on_epoch=True)
-        for cls in range(1, self.num_classes):
-            cname = self.class_names.get(cls, f"Class{cls}")
-            self.log(f"val/dice_{cname}", metrics[f"dice_{cname}"], on_epoch=True)
-            self.log(f"val/iou_{cname}", metrics[f"iou_{cname}"], on_epoch=True)
-
-        row = {
-            "epoch": int(self.current_epoch + 1),
+        val_row = {
             "val_loss": round(val_loss, 6),
             "val_mDice": round(metrics["mDice"], 6),
             "val_mIoU": round(metrics["mIoU"], 6),
         }
-        row.update({k: round(v, 6) for k, v in self._last_train_metrics.items()})
         for cls in range(1, self.num_classes):
             cname = self.class_names.get(cls, f"Class{cls}")
-            row[f"val_dice_{cname}"] = round(metrics[f"dice_{cname}"], 6)
-            row[f"val_iou_{cname}"] = round(metrics[f"iou_{cname}"], 6)
-        self.history_rows.append(row)
-        self._flush_csv("history.csv", self.history_rows)
+            self.log(f"val/dice_{cname}", metrics[f"dice_{cname}"], on_epoch=True)
+            self.log(f"val/iou_{cname}", metrics[f"iou_{cname}"], on_epoch=True)
+            val_row[f"val_dice_{cname}"] = round(metrics[f"dice_{cname}"], 6)
+            val_row[f"val_iou_{cname}"] = round(metrics[f"iou_{cname}"], 6)
+        self._last_val_metrics = val_row
+
+    def _load_existing_csv(self, filename: str) -> List[dict]:
+        if self.out_dir is None:
+            return []
+        path = self.out_dir / filename
+        if not path.exists():
+            return []
+        rows: List[dict] = []
+        try:
+            with open(path, newline="") as f:
+                for raw in csv.DictReader(f):
+                    parsed = {}
+                    for k, v in raw.items():
+                        if k == "epoch":
+                            parsed[k] = int(float(v))
+                        elif v != "":
+                            try:
+                                parsed[k] = float(v)
+                            except ValueError:
+                                parsed[k] = v
+                    rows.append(parsed)
+        except Exception:
+            return []
+        return rows
+
+    @staticmethod
+    def _upsert_row(rows: List[dict], new_row: dict) -> None:
+        epoch = new_row.get("epoch")
+        for idx, existing in enumerate(rows):
+            if existing.get("epoch") == epoch:
+                rows[idx] = new_row
+                return
+        rows.append(new_row)
+        rows.sort(key=lambda r: r.get("epoch", 0))
 
     def _flush_csv(self, filename: str, rows: List[dict]) -> None:
         if self.out_dir is None or not rows:
             return
         self.out_dir.mkdir(parents=True, exist_ok=True)
         path = self.out_dir / filename
-        fieldnames = list(rows[0].keys())
+        fieldnames = list(dict.fromkeys(k for r in rows for k in r.keys()))
         with open(path, "w", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=fieldnames)
             writer.writeheader()

@@ -214,8 +214,8 @@ def main() -> None:
 
     ckpt_cb = ModelCheckpoint(
         dirpath=str(ckpt_dir),
-        filename="best-ep{epoch:02d}-mdice{val/mDice:.4f}",
-        monitor="val/mDice",
+        filename="best-ep{epoch:02d}-mdice{val_mDice:.4f}",
+        monitor="val_mDice",
         mode="max",
         save_top_k=1,
         save_last=True,

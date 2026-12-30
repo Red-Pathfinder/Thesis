@@ -240,3 +240,148 @@ def test_all_five_crag_configs_load(cfg_name: str, tmp_path: Path):
         p2 = cfg.focal_attention.class_pixel_frequencies[2]
         assert pytest.approx(p1 + p2, abs=1e-5) == 1.0
         assert pytest.approx(p1, abs=1e-4) == 0.80 / 1.64
+
+
+def test_multiepoch_checkpoint_reload_resume_eval_and_compare(tmp_path: Path):
+    import csv
+    from pytorch_lightning import Trainer
+    from pytorch_lightning.callbacks import ModelCheckpoint
+    from torch.utils.data import DataLoader, TensorDataset
+    from compare_crag_runs import summarize
+    from eval_crag import evaluate_model
+    from pl_module_sam_seg import SamSegCRAG
+
+    class _DummyDecoder(torch.nn.Module):
+        def __init__(self, bp: torch.nn.Parameter):
+            super().__init__()
+            self.bp = bp
+
+        def get_bias_decomposition(self):
+            return {
+                "log_prior": torch.tensor([0.0, -1.23, -1.55]),
+                "delta_c": self.bp.detach().cpu(),
+                "total_bias": self.bp.detach().cpu(),
+            }
+
+    class _DummySAM(torch.nn.Module):
+        def __init__(self):
+            super().__init__()
+            self.conv = torch.nn.Conv2d(3, 3, kernel_size=1)
+            self.bias_param = torch.nn.Parameter(torch.tensor([0.0, 0.128, -0.128]))
+            self.model = torch.nn.Module()
+            self.model.mask_decoder = _DummyDecoder(self.bias_param)
+
+        def get_bias_param(self):
+            return self.bias_param
+
+        def forward(self, x):
+            out = self.conv(x)
+            b = x.shape[0]
+            return [out[i] for i in range(b)], [torch.zeros(3, 1, device=x.device) for _ in range(b)]
+
+    cfg = load_config("crag_dfa")
+    out_dir = tmp_path / "outputs" / "crag_dfa_seed42"
+    ckpt_dir = tmp_path / "checkpoints" / "crag_dfa_seed42"
+    out_dir.mkdir(parents=True)
+    ckpt_dir.mkdir(parents=True)
+
+    ds = TensorDataset(torch.randn(4, 3, 32, 32), torch.randint(1, 3, (4, 32, 32)))
+    dl = DataLoader(ds, batch_size=2)
+
+    ckpt_cb = ModelCheckpoint(
+        dirpath=str(ckpt_dir),
+        filename="best-ep{epoch:02d}-mdice{val_mDice:.4f}",
+        monitor="val_mDice",
+        mode="max",
+        save_top_k=1,
+        save_last=True,
+        auto_insert_metric_name=False,
+    )
+    mod1 = SamSegCRAG(sam_model=_DummySAM(), cfg=cfg, num_classes=3, out_dir=str(out_dir))
+    tr1 = Trainer(
+        max_epochs=2,
+        accelerator="cpu",
+        logger=False,
+        callbacks=[ckpt_cb],
+        num_sanity_val_steps=0,
+        enable_progress_bar=False,
+    )
+    tr1.fit(mod1, dl, dl)
+
+    best_path = Path(ckpt_cb.best_model_path)
+    last_path = ckpt_dir / "last.ckpt"
+    assert best_path.exists()
+    assert best_path.parent == ckpt_dir, f"Expected flat checkpoint in {ckpt_dir}, got {best_path}"
+    assert last_path.exists()
+
+    with open(out_dir / "history.csv") as f:
+        rows_2ep = list(csv.DictReader(f))
+    assert len(rows_2ep) == 2
+    assert {"epoch", "train_loss", "train_mDice", "val_loss", "val_mDice"}.issubset(rows_2ep[0].keys())
+    with open(out_dir / "bias_history.csv") as f:
+        bias_2ep = list(csv.DictReader(f))
+    assert len(bias_2ep) == 2
+
+    # Verify load_from_checkpoint succeeds under PyTorch >= 2.6 weights_only=True default.
+    reloaded = SamSegCRAG.load_from_checkpoint(str(best_path), cfg=cfg, sam_model=_DummySAM(), strict=False)
+    assert reloaded is not None
+
+    # Verify --resume continues cleanly to epoch 3 and preserves epochs 1-3 in CSVs.
+    ckpt_cb2 = ModelCheckpoint(
+        dirpath=str(ckpt_dir),
+        filename="best-ep{epoch:02d}-mdice{val_mDice:.4f}",
+        monitor="val_mDice",
+        mode="max",
+        save_top_k=1,
+        save_last=True,
+        auto_insert_metric_name=False,
+    )
+    mod2 = SamSegCRAG(sam_model=_DummySAM(), cfg=cfg, num_classes=3, out_dir=str(out_dir))
+    tr2 = Trainer(
+        max_epochs=3,
+        accelerator="cpu",
+        logger=False,
+        callbacks=[ckpt_cb2],
+        num_sanity_val_steps=0,
+        enable_progress_bar=False,
+    )
+    tr2.fit(mod2, dl, dl, ckpt_path=str(last_path))
+
+    with open(out_dir / "history.csv") as f:
+        rows_3ep = list(csv.DictReader(f))
+    assert [int(r["epoch"]) for r in rows_3ep] == [1, 2, 3]
+    with open(out_dir / "bias_history.csv") as f:
+        bias_3ep = list(csv.DictReader(f))
+    assert [int(r["epoch"]) for r in bias_3ep] == [1, 2, 3]
+
+    # Verify evaluate_model and compare_crag_runs end-to-end.
+    res = evaluate_model(
+        reloaded.model, dl, torch.device("cpu"),
+        num_classes=3, class_names={0: "Ignored", 1: "Non-gland", 2: "Gland"},
+        out_dir=out_dir, split="test", method_name="crag_dfa", seed=42, save_grid=True, max_grid_samples=2,
+    )
+    assert (out_dir / "test_metrics.json").exists()
+    assert (out_dir / "test_predictions.png").exists()
+    assert (out_dir / "bias_trajectory.png").exists()
+    assert "paper_target" in res
+
+    summarize(tmp_path / "outputs")
+    assert (tmp_path / "outputs" / "crag_reproduction_summary.csv").exists()
+
+
+def test_late_fusion_model_instantiation():
+    from network.get_network import get_hipt
+    from network.sam_network import PromptSAMLateFusion
+
+    hipt = get_hipt(pretrained="", neck=False)
+    model = PromptSAMLateFusion(
+        model_type="vit_b",
+        checkpoint=None,
+        prompt_dim=256,
+        num_classes=3,
+        extra_encoder=hipt,
+        mask_HW=(1536, 1536),
+    )
+    total = sum(p.numel() for p in model.parameters())
+    assert total > 100_000_000
+
