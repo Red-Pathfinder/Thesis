@@ -15,6 +15,7 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
 | **04** | 2026-12-05 | 5-Class Supervised TransUNet Baseline on BCSS (Colab->Kaggle T4) | `bcss_transunet.yaml` (15 epochs, bs=4x4, warmup=1, clip=1.0) | `0.7748` / `0.6425` (Test) | [COMPLETED] | Best Val mDice `0.7846` (Ep 15); #1 on Tumor (`0.8849`) & Necrosis (`0.8095`). |
 | **05** | 2026-12-31 | Phase 2 CRAG Exact DFA Reproduction (Colab A100-80GB, seed=42) | `crag_dfa.py` (60 epochs, 1536², bs=4, cosine, γ=2.0, β=0.8) | `0.9222` / `0.8559` (Test) | [COMPLETED] | Val mDice `0.8931` (Ep 55); +3.64% vs Paper `0.8858`; `delta_0` drifted to `-0.1169`. |
 | **06** | 2026-12-31 | Phase 2 CRAG Base w/o FL Baseline (Colab L4, seed=42) | `crag_base_no_fl.py` (60 epochs, 1536², bs=2x2, cosine, Dice only) | `0.8875` / `0.7981` (Test) | [COMPLETED] | Val mDice `0.8628` (Ep 38); +4.52% vs Paper `0.8423`; DFA gains `+0.0347` Test mDice. |
+| **07** | 2026-12-31 | Phase 2 CRAG Base w/ FL Baseline (Colab L4, seed=42) | `crag_base_fl.py` (60 epochs, 1536², bs=2x2, cosine, α=0.125) | `0.8750` / `0.7780` (Test) | [COMPLETED] | Val mDice `0.8588` (Ep 24); +2.30% vs Paper `0.8520`; unlocks `crag_hcfa`. |
 
 ---
 
@@ -97,3 +98,14 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
   - `Gland`: Dice `0.8743`, IoU `0.7767`, Precision `0.8302`, Recall `0.9233`.
 * **Key Insight:** Zen/Firefox tab froze on wrapped progress-bar output (~5,000+ DOM lines) while the L4 backend completed all 60 epochs cleanly. Fixed permanently via `--no-progress-bar` and 1-line flushed epoch summaries (`QUIET_PROGRESS=True` default in notebook).
 * **Artifacts:** `02_dfa_reproduction/outputs/crag_base_no_fl_seed42/{test_metrics.json, val_metrics.json, history.csv, resolved_config.json, test_predictions.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_base_no_fl_seed42/`).
+
+### [CYCLE-07]: Phase 2 CRAG Base w/ FL Baseline — `crag_base_fl` (Seed 42)
+* **Split:** Identical `CRAG_cv.csv` split (138 train / 35 val / 40 test).
+* **Execution:** Colab `NVIDIA L4` (22.0 GB), `batch_size=2, accum=2` (eff_bs=4), 60 epochs (~93 min), `cosine` LR, `focal_cof=0.125, dice_cof=0.875, iou_cof=0.0`, `QUIET_PROGRESS=True` (`--no-progress-bar`).
+* **Validation Peak (Epoch 24, `best-ep23-mdice0.8588.ckpt`):** `Val mDice = 0.8588`, `Val mIoU = 0.7527` (`Non-gland 0.8469`, `Gland 0.8706`).
+* **Held-Out Test Metrics (`test_metrics.json`):**
+  - Overall: `mDice = 0.8750` (`+0.0230` vs Paper Table 1 `0.8520`), `mIoU = 0.7780` (`+0.0358` vs Paper `0.7422`).
+  - `Non-gland`: Dice `0.8880`, IoU `0.7986`, Precision `0.9393`, Recall `0.8420`.
+  - `Gland`: Dice `0.8619`, IoU `0.7573`, Precision `0.8076`, Recall `0.9241`.
+* **Key Insight:** Single-seed focal loss alone (`0.8750` Test / `0.8588` Val) lagged `Base w/o FL` (`0.8875` / `0.8628`), empirically reinforcing the paper's claim that focal loss alone is insufficient/noisy; `DFA` (`0.9222`) beats `Base w/ FL` by **`+0.0472` Test mDice**. Saves `val_metrics.json` required for Stage 2 `crag_hcfa`.
+* **Artifacts:** `02_dfa_reproduction/outputs/crag_base_fl_seed42/{test_metrics.json, val_metrics.json, history.csv, resolved_config.json, test_predictions.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_base_fl_seed42/`).
