@@ -13,6 +13,7 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
 | **02** | 2026-11-30 | 5-Class Supervised DeepLabV3 Baseline on BCSS (Colab T4) | `bcss_deeplabv3.yaml` (15 epochs, OS=16, bs=4x4) | `0.7689` / `0.6353` (Test) | [COMPLETED] | Best Val mDice `0.7989` (Ep 15); beat U-Net on Tumor/Necrosis/Lymphocytes, lagged on Bg/Other (`0.5766`). |
 | **03** | 2026-12-04 | 5-Class Supervised ResUNet Baseline on BCSS (Colab L4) | `bcss_resunet.yaml` (15 epochs, bs=4x4, dropout=0.1) | `0.7644` / `0.6257` (Test) | [COMPLETED] | Best Val mDice `0.7742` (Ep 15); matched U-Net on Bg/Other (`0.6323`), tight generalization (`-0.0098` gap). |
 | **04** | 2026-12-05 | 5-Class Supervised TransUNet Baseline on BCSS (Colab->Kaggle T4) | `bcss_transunet.yaml` (15 epochs, bs=4x4, warmup=1, clip=1.0) | `0.7748` / `0.6425` (Test) | [COMPLETED] | Best Val mDice `0.7846` (Ep 15); #1 on Tumor (`0.8849`) & Necrosis (`0.8095`). |
+| **05** | 2026-12-31 | Phase 2 CRAG Exact DFA Reproduction (Colab A100-80GB, seed=42) | `crag_dfa.py` (60 epochs, 1536², bs=4, cosine, γ=2.0, β=0.8) | `0.9222` / `0.8559` (Test) | [COMPLETED] | Val mDice `0.8931` (Ep 55); +3.64% vs Paper `0.8858`; `delta_0` drifted to `-0.1169`. |
 
 ---
 
@@ -73,3 +74,14 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
   - `Lymphocytes`: Dice `0.7675`, IoU `0.6227`
   - `Background/Other`: Dice `0.5897`, IoU `0.4182`
 * **Artifacts:** `01_supervised_baselines/outputs/transunet_bcss/{transunet_history.csv, transunet_test_metrics.json, transunet_test_predictions.png}`.
+
+### [CYCLE-05]: Phase 2 CRAG Exact DFA Reproduction — `crag_dfa` (Seed 42)
+* **Split:** 138 train / 35 val / 40 test (`CRAG_cv.csv`, 213 total); empirical train pixel frequencies `Non-gland 0.5379` / `Gland 0.4621` (Paper Fig. 2 printed swapped `0.460` / `0.540`).
+* **Execution:** Colab `NVIDIA A100-SXM4-80GB`, peak VRAM `10.39 GB`, `batch_size=4, accum=1`, 60 epochs, `cosine` LR, `γ=2.0`, `β=0.8`, `use_prior_in_forward=False`, `λ=1e-4`, `η_b=1e-2`.
+* **Validation Peak (Epoch 55, `best-ep54-mdice0.8931.ckpt`):** `Val mDice = 0.8931`, `Val mIoU = 0.8068` (`Non-gland 0.8857`, `Gland 0.9004`).
+* **Held-Out Test Metrics (`test_metrics.json`):**
+  - Overall: `mDice = 0.9222` (`+0.0364` vs Paper Table 1 `0.8858`), `mIoU = 0.8559` (`+0.0608` vs Paper `0.7951`).
+  - `Non-gland`: Dice `0.9344`, IoU `0.8770`, Precision `0.9403`, Recall `0.9287`.
+  - `Gland`: Dice `0.9099`, IoU `0.8348`, Precision `0.9023`, Recall `0.9177`.
+* **Learned Attention Biases (`delta_c`):** `[-0.1169, -0.1526, -0.1321]` — class `0` (`Ignored`) drifted from `0.0` to `-0.1169`, empirically confirming the upstream off-by-one token index shift inside `FocalAttention`.
+* **Artifacts:** `02_dfa_reproduction/outputs/crag_dfa_seed42/{test_metrics.json, val_metrics.json, history.csv, bias_history.csv, resolved_config.json, test_predictions.png, bias_trajectory.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_dfa_seed42/`).
