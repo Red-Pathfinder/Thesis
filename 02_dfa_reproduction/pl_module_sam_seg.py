@@ -238,6 +238,25 @@ class SamSegCRAG(LightningModule):
             self._upsert_row(self.bias_rows, bias_row)
             self._flush_csv("bias_history.csv", self.bias_rows)
 
+        # Compact single-line summary per epoch so Colab/Zen stays responsive with --no-progress-bar.
+        max_ep = int(self.trainer.max_epochs) if self.trainer is not None and self.trainer.max_epochs else 0
+        val_loss = self._last_val_metrics.get("val_loss", float("nan"))
+        val_mdice = self._last_val_metrics.get("val_mDice", float("nan"))
+        cls_parts = []
+        for c in range(1, self.num_classes):
+            cname = self.class_names.get(c, f"Class{c}")
+            cdice = self._last_val_metrics.get(f"val_dice_{cname}", float("nan"))
+            cls_parts.append(f"{cname}={cdice:.4f}")
+        msg = (
+            f"[Epoch {epoch:02d}/{max_ep:02d}] "
+            f"train_loss={train_loss:.4f} train_mDice={metrics['mDice']:.4f} | "
+            f"val_loss={val_loss:.4f} val_mDice={val_mdice:.4f} ({', '.join(cls_parts)})"
+        )
+        if decomp is not None and decomp.get("delta_c") is not None:
+            dc_vals = [round(float(x), 4) for x in decomp["delta_c"].tolist()]
+            msg += f" | delta_c={dc_vals}"
+        print(msg, flush=True)
+
     def validation_step(self, batch, batch_idx: int) -> None:
         images, gt_masks = batch
         gt_masks, ign_masks = self.process_masks(gt_masks)

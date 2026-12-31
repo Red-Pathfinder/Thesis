@@ -21,6 +21,7 @@ This file provides a living snapshot of the thesis research architecture, active
 4. **Epistemic Honesty:** All claims in the thesis manuscript must trace back to recorded experiment numbers in `ITERATIONS.md` or verified citations.
 5. **Socratic Guided Learning:** The assistant functions as a tutor/mentor. Do not generate finished code blocks for model architectures, losses, or metrics; provide shape contracts and let the student implement the logic ([DEC-004]).
 6. **Multi-Chat State Synchronization:** `.memory/` and `GEMINI.md` serve as the universal shared state across all distinct Antigravity chat threads in this workspace.
+7. **Colab / Zen Browser Output Hygiene:** Always disable PyTorch Lightning / TQDM multi-line progress bars in Colab notebooks (`enable_progress_bar=False` / `--no-progress-bar`) and emit one compact flushed summary line per epoch instead, preventing Firefox/Zen browser tab freezes from 5,000+ wrapped progress-bar DOM lines.
 
 ---
 
@@ -31,7 +32,7 @@ This file provides a living snapshot of the thesis research architecture, active
 * **Stage 01 — TransUNet (`01_supervised_baselines/models/transunet.py`):** Completed (`[CYCLE-04]`: Test `mDice = 0.7748`, `mIoU = 0.6425`; #1 on Tumor `0.8849` & Necrosis `0.8095`).
 * **Next Baselines (`01_supervised_baselines/models/`):** `UNet++` and `Swin-UNet`.
 * **Stage 01 — Rectification Action Item (Dec 15 Meeting):** Replace bilinear upsampling with `ConvTranspose2d` in U-Net and verify final layer activation / channel outputs.
-* **Phase 2 — DFA Paper Reproduction (CRAG In Progress):** `02_dfa_reproduction/` built, hardened (`9a77bb7`, `f8cc7d5`), and unit-tested (`13/13` passing; Stage 1 `8/8` passing). **`crag_dfa` (`seed=42`, `[CYCLE-05]`) completed:** Test `mDice = 0.9222`, `mIoU = 0.8559`; Val `mDice = 0.8931` (`best-ep54-mdice0.8931.ckpt`). Remaining: 4 CRAG baselines (`crag_base_no_fl`, `crag_base_fl`, `crag_cffa`, `crag_hcfa`) and multi-seed runs (`123`, `2026`). BDSA deferred (private); Ishuvi handling BCSS (`[DEC-006]`, `[DEC-007]`). Supervisory diff note saved at `02_dfa_reproduction/SUPERVISOR_NOTES_DIFF_VS_PAPER.md`.
+* **Phase 2 — DFA Paper Reproduction (CRAG In Progress):** `02_dfa_reproduction/` built, hardened (`9a77bb7`, `f8cc7d5`), and unit-tested (`13/13` passing; Stage 1 `8/8` passing). Completed for `seed=42`: **`crag_dfa`** (`[CYCLE-05]`: Test `mDice = 0.9222`, `mIoU = 0.8559`, Val `0.8931`) and **`crag_base_no_fl`** (`[CYCLE-06]`: Test `mDice = 0.8875`, `mIoU = 0.7981`, Val `0.8628`). Remaining for `seed=42`: `crag_base_fl`, `crag_cffa`, `crag_hcfa` (then seeds `123`, `2026`). BDSA deferred (private); Ishuvi handling BCSS (`[DEC-006]`, `[DEC-007]`). Supervisory diff note saved at `02_dfa_reproduction/SUPERVISOR_NOTES_DIFF_VS_PAPER.md`.
 * **Stage 02 (`02_wsss_sshr/`):** Pending completion of Stage 01 supervised baselines (`SSHR` + `DFA-Imbalance`).
 
 ---

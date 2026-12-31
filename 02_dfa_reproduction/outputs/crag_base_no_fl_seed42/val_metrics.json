@@ -1,0 +1,22 @@
+{
+  "method": "crag_base_no_fl",
+  "split": "val",
+  "seed": 42,
+  "num_samples": 35,
+  "mDice": 0.862758,
+  "mIoU": 0.75879,
+  "per_class": {
+    "Non-gland": {
+      "dice": 0.852286,
+      "iou": 0.742594,
+      "precision": 0.848506,
+      "recall": 0.856099
+    },
+    "Gland": {
+      "dice": 0.87323,
+      "iou": 0.774985,
+      "precision": 0.876581,
+      "recall": 0.869904
+    }
+  }
+}

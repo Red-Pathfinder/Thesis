@@ -1,0 +1,34 @@
+{
+  "method": "crag_base_no_fl",
+  "split": "test",
+  "seed": 42,
+  "num_samples": 40,
+  "mDice": 0.88754,
+  "mIoU": 0.798073,
+  "per_class": {
+    "Non-gland": {
+      "dice": 0.900783,
+      "iou": 0.819477,
+      "precision": 0.94019,
+      "recall": 0.864546
+    },
+    "Gland": {
+      "dice": 0.874298,
+      "iou": 0.776669,
+      "precision": 0.830212,
+      "recall": 0.923329
+    }
+  },
+  "paper_target": {
+    "mDice": 0.8423,
+    "mIoU": 0.7276,
+    "Non-gland": 0.8392,
+    "Gland": 0.8454
+  },
+  "delta_vs_paper": {
+    "mDice": 0.04524,
+    "mIoU": 0.070473,
+    "Non-gland": 0.061583,
+    "Gland": 0.028898
+  }
+}

@@ -14,6 +14,7 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
 | **03** | 2026-12-04 | 5-Class Supervised ResUNet Baseline on BCSS (Colab L4) | `bcss_resunet.yaml` (15 epochs, bs=4x4, dropout=0.1) | `0.7644` / `0.6257` (Test) | [COMPLETED] | Best Val mDice `0.7742` (Ep 15); matched U-Net on Bg/Other (`0.6323`), tight generalization (`-0.0098` gap). |
 | **04** | 2026-12-05 | 5-Class Supervised TransUNet Baseline on BCSS (Colab->Kaggle T4) | `bcss_transunet.yaml` (15 epochs, bs=4x4, warmup=1, clip=1.0) | `0.7748` / `0.6425` (Test) | [COMPLETED] | Best Val mDice `0.7846` (Ep 15); #1 on Tumor (`0.8849`) & Necrosis (`0.8095`). |
 | **05** | 2026-12-31 | Phase 2 CRAG Exact DFA Reproduction (Colab A100-80GB, seed=42) | `crag_dfa.py` (60 epochs, 1536², bs=4, cosine, γ=2.0, β=0.8) | `0.9222` / `0.8559` (Test) | [COMPLETED] | Val mDice `0.8931` (Ep 55); +3.64% vs Paper `0.8858`; `delta_0` drifted to `-0.1169`. |
+| **06** | 2026-12-31 | Phase 2 CRAG Base w/o FL Baseline (Colab L4, seed=42) | `crag_base_no_fl.py` (60 epochs, 1536², bs=2x2, cosine, Dice only) | `0.8875` / `0.7981` (Test) | [COMPLETED] | Val mDice `0.8628` (Ep 38); +4.52% vs Paper `0.8423`; DFA gains `+0.0347` Test mDice. |
 
 ---
 
@@ -85,3 +86,14 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
   - `Gland`: Dice `0.9099`, IoU `0.8348`, Precision `0.9023`, Recall `0.9177`.
 * **Learned Attention Biases (`delta_c`):** `[-0.1169, -0.1526, -0.1321]` — class `0` (`Ignored`) drifted from `0.0` to `-0.1169`, empirically confirming the upstream off-by-one token index shift inside `FocalAttention`.
 * **Artifacts:** `02_dfa_reproduction/outputs/crag_dfa_seed42/{test_metrics.json, val_metrics.json, history.csv, bias_history.csv, resolved_config.json, test_predictions.png, bias_trajectory.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_dfa_seed42/`).
+
+### [CYCLE-06]: Phase 2 CRAG Base w/o FL Baseline — `crag_base_no_fl` (Seed 42)
+* **Split:** Identical `CRAG_cv.csv` split (138 train / 35 val / 40 test).
+* **Execution:** Colab `NVIDIA L4` (22.0 GB), `batch_size=2, accum=2` (eff_bs=4), 60 epochs (~92 min, ~1.5 min/epoch), `cosine` LR, Dice only (`focal_cof=0.0, dice_cof=1.0, iou_cof=0.0`).
+* **Validation Peak (Epoch 38, `best-ep37-mdice0.8628.ckpt`):** `Val mDice = 0.8628`, `Val mIoU = 0.7588` (`Non-gland 0.8523`, `Gland 0.8732`).
+* **Held-Out Test Metrics (`test_metrics.json`):**
+  - Overall: `mDice = 0.8875` (`+0.0452` vs Paper Table 1 `0.8423`), `mIoU = 0.7981` (`+0.0705` vs Paper `0.7276`).
+  - `Non-gland`: Dice `0.9008`, IoU `0.8195`, Precision `0.9402`, Recall `0.8645`.
+  - `Gland`: Dice `0.8743`, IoU `0.7767`, Precision `0.8302`, Recall `0.9233`.
+* **Key Insight:** Zen/Firefox tab froze on wrapped progress-bar output (~5,000+ DOM lines) while the L4 backend completed all 60 epochs cleanly. Fixed permanently via `--no-progress-bar` and 1-line flushed epoch summaries (`QUIET_PROGRESS=True` default in notebook).
+* **Artifacts:** `02_dfa_reproduction/outputs/crag_base_no_fl_seed42/{test_metrics.json, val_metrics.json, history.csv, resolved_config.json, test_predictions.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_base_no_fl_seed42/`).

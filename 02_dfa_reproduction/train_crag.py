@@ -141,6 +141,11 @@ def main() -> None:
     parser.add_argument("--wandb-project", type=str, default="DFA-CRAG-Reproduction")
     parser.add_argument("--resume", action="store_true")
     parser.add_argument("--smoke-test", action="store_true", help="Run 2-batch train/val check and exit.")
+    parser.add_argument(
+        "--no-progress-bar",
+        action="store_true",
+        help="Disable Lightning progress bar (prevents Colab/Zen browser freezes).",
+    )
     args = parser.parse_args()
 
     cfg = load_config(args.config)
@@ -253,6 +258,7 @@ def main() -> None:
         accumulate_grad_batches=int(cfg.accumulate_grad_batches),
         callbacks=callbacks,
         enable_checkpointing=enable_checkpointing,
+        enable_progress_bar=not args.no_progress_bar,
         log_every_n_steps=10,
         num_sanity_val_steps=0,
         fast_dev_run=2 if args.smoke_test else False,
