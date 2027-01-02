@@ -17,6 +17,7 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
 | **06** | 2026-12-31 | Phase 2 CRAG Base w/o FL Baseline (Colab L4, seed=42) | `crag_base_no_fl.py` (60 epochs, 1536², bs=2x2, cosine, Dice only) | `0.8875` / `0.7981` (Test) | [COMPLETED] | Val mDice `0.8628` (Ep 38); +4.52% vs Paper `0.8423`; DFA gains `+0.0347` Test mDice. |
 | **07** | 2026-12-31 | Phase 2 CRAG Base w/ FL Baseline (Colab L4, seed=42) | `crag_base_fl.py` (60 epochs, 1536², bs=2x2, cosine, α=0.125) | `0.8750` / `0.7780` (Test) | [COMPLETED] | Val mDice `0.8588` (Ep 24); +2.30% vs Paper `0.8520`; unlocks `crag_hcfa`. |
 | **08** | 2027-01-01 | Phase 2 CRAG CFFA Baseline (Colab L4, seed=42) | `crag_cffa.py` (60 epochs, 1536², bs=2x2, cosine, fixed γ=2.0) | `0.9227` / `0.8567` (Test) | [COMPLETED] | Val mDice `0.8959` (Ep 50); +5.20% vs Paper `0.8707`; tied with DFA on seed 42. |
+| **09** | 2027-01-02 | Phase 2 CRAG HCFA Baseline (Colab L4, seed=42, 2-stage) | `crag_hcfa.py` (60 epochs, 1536², bs=2x2, cosine, fixed p=(0.4948,0.5052)) | `0.9196` / `0.8514` (Test) | [COMPLETED] | Best Val mDice `0.8969` (Ep 39); +3.90% vs Paper `0.8806`; completes all 5 seed-42 methods. |
 
 ---
 
@@ -121,3 +122,14 @@ Tracks every experimental benchmark cycle, hyperparameter variation, and outcome
   - `Gland`: Dice `0.9104`, IoU `0.8355`, Precision `0.9040`, Recall `0.9169`.
 * **Key Insight:** Both `CFFA` (`0.9227`) and `DFA` (`0.9222`) jump **`+0.047`** over `Base w/ FL` (`0.8750`), and are virtually tied on near-balanced CRAG (single seed). Multi-seed runs (`123`, `2026`) and `crag_hcfa` are needed to separate them.
 * **Artifacts:** `02_dfa_reproduction/outputs/crag_cffa_seed42/{test_metrics.json, val_metrics.json, history.csv, bias_history.csv, resolved_config.json, test_predictions.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_cffa_seed42/`).
+
+### [CYCLE-09]: Phase 2 CRAG HCFA Baseline — `crag_hcfa` (Seed 42, 2-Stage Complete)
+* **Split:** Identical `CRAG_cv.csv` split (138 train / 35 val / 40 test).
+* **Execution:** Colab `NVIDIA L4` (22.0 GB), `batch_size=2, accum=2` (eff_bs=4), 60 epochs, `cosine` LR, fixed HCFA bias `[0.0, -1.3657, -1.4071]` derived from normalized Stage-1 `p=(0.494815, 0.505185)`, `focal_cof=0.125, dice_cof=0.875, iou_cof=0.0`, `QUIET_PROGRESS=True`.
+* **Validation Peak (Epoch 39, `best-ep38-mdice0.8969.ckpt`):** `Val mDice = 0.8969`, `Val mIoU = 0.8131` (`Non-gland 0.8877`, `Gland 0.9060`).
+* **Held-Out Test Metrics (`test_metrics.json`):**
+  - Overall: `mDice = 0.9196` (`+0.0390` vs Paper Table 1 `0.8806`), `mIoU = 0.8514` (`+0.0646` vs Paper `0.7868`).
+  - `Non-gland`: Dice `0.9309`, IoU `0.8708`, Precision `0.9510`, Recall `0.9117`.
+  - `Gland`: Dice `0.9083`, IoU `0.8321`, Precision `0.8836`, Recall `0.9345`.
+* **5-Method Seed-42 Synthesis:** Completes all 5 CRAG methods (`outputs/crag_reproduction_summary.csv`). All 3 `focal_fusion` models (`CFFA 0.9227`, `DFA 0.9222`, `HCFA 0.9196`) beat non-focal `fusion` baselines (`Base w/o FL 0.8875`, `Base w/ FL 0.8750`) by **`+3.5%` to `+4.8%`** Test mDice driven primarily by a **`+7.6` to `+9.6`-point Gland Precision jump** (`0.8076–0.8302` → `0.8836–0.9040`), while clustering within `0.003` mDice of each other. Controlled zero-bias `focal_fusion` ablation is needed to isolate fresh decoder init vs. attention bias.
+* **Artifacts:** `02_dfa_reproduction/outputs/crag_hcfa_seed42/{test_metrics.json, val_metrics.json, history.csv, bias_history.csv, resolved_config.json, test_predictions.png}`; checkpoints saved on Drive (`MyDrive/Datasets/DFA_Reproduction/checkpoints/crag_hcfa_seed42/`).

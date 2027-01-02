@@ -16,6 +16,16 @@ Self-contained reproduction suite for **Table 1 (CRAG)** of *Learning Class Diff
 | `crag_hcfa` | HCFA (Eq. 3, 2-stage) | `0.8806 ± 0.002` | `0.7868 ± 0.002` | `0.8712` | `0.8901` |
 | `crag_dfa` | **DFA (Eq. 4–7)** | **`0.8858 ± 0.002`** | **`0.7951 ± 0.002`** | **`0.8774`** | **`0.8942`** |
 
+### Seed-42 Reproduced Results (`outputs/crag_reproduction_summary.csv`)
+
+| Config | Best Ep. | Val mDice | Test mDice | Test mIoU | Δ mDice vs. Paper | Non-gland Dice | Gland Dice |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `crag_base_no_fl` | Ep 38 | `0.8628` | `0.8875` | `0.7981` | `+0.0452` | `0.9008` | `0.8743` |
+| `crag_base_fl` | Ep 24 | `0.8588` | `0.8750` | `0.7780` | `+0.0230` | `0.8880` | `0.8619` |
+| `crag_cffa` | Ep 50 | `0.8959` | **`0.9227`** | **`0.8567`** | `+0.0520` | **`0.9349`** | **`0.9104`** |
+| `crag_hcfa` | Ep 39 | **`0.8969`** | `0.9196` | `0.8514` | `+0.0390` | `0.9309` | `0.9083` |
+| `crag_dfa` | Ep 55 | `0.8931` | `0.9222` | `0.8559` | `+0.0364` | `0.9344` | `0.9099` |
+
 ---
 
 ## Dataset Contract (`dataset_cfg/CRAG_cv.csv`)
